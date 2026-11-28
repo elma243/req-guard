@@ -241,12 +241,24 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
     setActiveId(next?.id ?? null);
   }
 
+  // Shows a status before the server answers; its answer then replaces the row and the panel's detail
+  function showStatus(id: number, status: RequirementStatus) {
+    setResult((current) =>
+      current?.data ? { data: current.data.map((row) => (row.id === id ? { ...row, status } : row)) } : current,
+    );
+    setDetail((current) =>
+      current?.id === id && current.data ? { ...current, data: { ...current.data, status } } : current,
+    );
+  }
+
   async function review(r: Requirement, action: ReviewAction, reason = "") {
     const blocked = blockedReason(r, action);
     if (blocked) return show("info", blocked);
     if (busy.has(r.id)) return;
     moveOn(r, PAST_TENSE[action]);
     markBusy([r.id], true);
+    // Accepting only changes the status (the pair checks run on the server afterwards): show it at once
+    if (action === "accept") showStatus(r.id, "accepted");
     try {
       applyDetail(
         action === "accept"
@@ -255,6 +267,7 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
       );
       show("undo", `${r.code} ${PAST_TENSE[action]}`, () => void undo([r.id], r.id));
     } catch (err) {
+      if (action === "accept") showStatus(r.id, r.status); // not accepted: back to what it was
       show("error", `${r.code}: ${errorText(err)}`);
     } finally {
       markBusy([r.id], false);

@@ -26,12 +26,15 @@ from app.api import (
 from app.connectors.scheduler import start_scheduler
 from app.core.config import settings
 from app.core.db import get_db
+from app.nlp.preload import start_preload
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Starts the auto-sync scheduler and the voice note transcription worker, unless AUTO_SYNC_ENABLED=false /
-    TRANSCRIPTION_WORKER_ENABLED=false (both need a single backend worker)."""
+    TRANSCRIPTION_WORKER_ENABLED=false (both need a single backend worker), and loads the similarity models in the
+    background (not with SIMILARITY_ENABLED=false)."""
+    app.state.model_preload = start_preload()
     app.state.auto_sync_task = start_scheduler() if settings.auto_sync_enabled else None
     app.state.transcription_task = start_worker() if settings.transcription_worker_enabled else None
     try:

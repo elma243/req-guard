@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.ai.llm import LLMClient, LLMError, now, thinking_level
 from app.core.config import settings
+from app.core.timing import step
 from app.models import PairVerdict, Project, Requirement, RequirementVersion, ValidationFinding
 from app.models.validation import PAIR_CATEGORIES
 from app.nlp import nli, similarity
@@ -274,13 +275,14 @@ def check_similarity(
     """
     # Fresh from the database (pending changes written first): never compare cached objects of requirements that
     # were replaced or deleted since they were loaded
-    db.flush()
-    requirements = db.scalars(
-        select(Requirement)
-        .where(Requirement.project_id == project.id)
-        .options(selectinload(Requirement.versions), selectinload(Requirement.findings))
-        .execution_options(populate_existing=True)
-    ).all()
+    with step("pairs.db_load"):
+        db.flush()
+        requirements = db.scalars(
+            select(Requirement)
+            .where(Requirement.project_id == project.id)
+            .options(selectinload(Requirement.versions), selectinload(Requirement.findings))
+            .execution_options(populate_existing=True)
+        ).all()
     candidates = sorted((r for r in requirements if r.status not in CLOSED), key=lambda r: r.number)
     open_ids = {r.id for r in candidates}
     changed = None if changed_ids is None else set(changed_ids)
@@ -297,13 +299,15 @@ def check_similarity(
     if len(candidates) < 2 or (changed is not None and not changed & open_ids):
         return None  # nothing to compare: no need to load the models
     try:
-        embedder = similarity.get_embedder()
-        nli_model = nli.get_nli()
+        with step("pairs.model_load"):
+            embedder = similarity.get_embedder()
+            nli_model = nli.get_nli()
     except ModelUnavailable as exc:
         return str(exc)
 
     try:  # a model failing while it runs must not break the edit or review that asked for the check
-        vectors = similarity.ensure_embeddings(db, embedder, [r.current for r in candidates])
+        with step("pairs.embeddings"):
+            vectors = similarity.ensure_embeddings(db, embedder, [r.current for r in candidates])
         # A version deleted meanwhile (another extraction replaced its suggestion) is left out of the batch
         candidates = [r for r in candidates if r.current.id in vectors]
         scores = similarity.similarity_matrix([vectors[r.current.id] for r in candidates])
@@ -312,9 +316,10 @@ def check_similarity(
             old, new = candidates[int(i)], candidates[int(j)]
             if changed is None or old.id in changed or new.id in changed:
                 pairs.append((old, new, float(scores[i, j])))
-        contradictions = nli.contradiction_both_ways(
-            nli_model, [(old.current.statement, new.current.statement) for old, new, _ in pairs]
-        )
+        with step("pairs.nli"):
+            contradictions = nli.contradiction_both_ways(
+                nli_model, [(old.current.statement, new.current.statement) for old, new, _ in pairs]
+            )
     except Exception as exc:
         logger.exception("Similarity checks failed")
         return f"The similarity checks failed: {exc}"[:500]
@@ -324,7 +329,8 @@ def check_similarity(
         candidate = classify_pair(_item(old), _item(new), s, c)
         if candidate is not None:
             flagged.append((old, new, s, c, candidate))
-    verdicts = judge_pairs(db, llm, [(old.current, new.current) for old, new, *_ in flagged])
+    with step("pairs.llm"):
+        verdicts = judge_pairs(db, llm, [(old.current, new.current) for old, new, *_ in flagged])
     wanted: dict[tuple[int, str, int], PairDraft] = {}
     for old, new, s, c, candidate in flagged:
         relation, reason = verdicts.get((old.current.id, new.current.id), (None, None))
