@@ -76,6 +76,7 @@ def test_creates_issues_and_stores_the_keys(client, project, tasks, jira_env):
     assert fields["issuetype"] == {"name": "Story"}
     assert fields["summary"] == f"REQ-001: {PAY}"
     assert fields["description"]["type"] == "doc"
+    assert fields["labels"] == ["reqguard-task"]  # the Jira source never imports it back
     text = json.dumps(fields["description"])
     assert "Assigned in ReqGuard to" in text and "Rahim" in text and "Created by ReqGuard from task T-001." in text
     assert route.calls[0].request.headers["authorization"].startswith("Basic ")
@@ -132,3 +133,20 @@ def test_jira_not_configured_in_env(client, project, tasks, monkeypatch):
     jira = call(client, project, "GET", "/tasks").json()["jira"]
     assert jira == {"configured": False, "project_key": "DEV", "issue_type": "Story",
                     "missing_env": ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN"]}  # fmt: skip
+
+
+@respx.mock
+def test_issue_is_created_without_the_label_when_jira_has_no_labels_field(client, project, tasks, jira_env):
+    _set_target(client, project)
+    responses = iter(
+        [
+            httpx.Response(400, json={"errors": {"labels": "Field 'labels' cannot be set."}}),
+            httpx.Response(201, json={"key": "DEV-3"}),
+        ]
+    )
+    route = respx.post(ISSUE_URL).mock(side_effect=lambda request: next(responses))
+    body = _push(client, project, [tasks["REQ-001"]["id"]]).json()
+    assert [p["key"] for p in body["pushed"]] == ["DEV-3"] and body["error"] is None
+    assert "labels" in json.loads(route.calls[0].request.content)["fields"]
+    assert "labels" not in json.loads(route.calls[1].request.content)["fields"]
+    assert tasks_by_requirement(client, project)["REQ-001"]["jira_issue_key"] == "DEV-3"

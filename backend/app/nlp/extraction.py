@@ -36,6 +36,7 @@ from app.models import Message, Project, Requirement, RequirementSource, Require
 from app.models.message import KIND_TEXT, TRANSCRIPT_DONE
 from app.models.requirement import requirement_code
 from app.schemas.extraction import ExtractedRequirement, ExtractionAnswer, ExtractResult
+from app.tasks.pushed import not_pushed_task_message
 
 logger = logging.getLogger(__name__)
 
@@ -402,6 +403,8 @@ def extract_requirements(
         Message.requirements_extracted_at.is_(None),
         # Voice messages are read once they are transcribed
         or_(Message.kind == KIND_TEXT, Message.transcript_status == TRANSCRIPT_DONE),
+        # Jira issues pushed for tasks (imported before the sync skipped them) never become requirements
+        not_pushed_task_message(project.id),
     ]
     if only_message_ids is not None:
         pending.append(Message.id.in_(only_message_ids))

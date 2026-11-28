@@ -263,3 +263,35 @@ def test_download_audio_with_the_api_token():
     with make_connector() as connector:
         assert connector.download_audio(attachment) == b"fake-m4a"
     assert route.calls[0].request.headers["Authorization"].startswith("Basic ")
+
+
+# ---------- Issues ReqGuard pushed for tasks (no import loop) ----------
+
+
+def _issue(issue_id: str, key: str, summary: str, labels: list[str] | None = None) -> dict:
+    return {
+        "id": issue_id,
+        "key": key,
+        "fields": {"summary": summary, "created": "2026-10-20T09:15:00.000+0000", "labels": labels or []},
+    }
+
+
+@respx.mock
+def test_pushed_task_issues_are_skipped_by_label_and_by_key():
+    issues = [
+        _issue("1", "ACME-1", "Client wants a refund button"),
+        _issue("7", "ACME-7", "REQ-001: The customer shall pay by bKash."),  # pushed before the label existed
+        _issue("8", "ACME-8", "REQ-002: The customer shall get a refund.", labels=["reqguard-task"]),
+    ]
+    search = respx.get(f"{BASE}/rest/api/3/search/jql").respond(json={"issues": issues, "isLast": True})
+    respx.get(f"{BASE}/rest/api/3/issue/ACME-1/comment").respond(json={"comments": [], "total": 0})
+    skipped_comments = respx.get(url__regex=rf"{BASE}/rest/api/3/issue/ACME-[78]/comment")
+
+    connector = make_connector()
+    connector.skip_keys = {"ACME-7"}
+    with connector:
+        messages = connector.fetch()
+
+    assert [m.channel for m in messages] == ["ACME-1"]
+    assert not skipped_comments.called  # nothing of a skipped issue is read
+    assert "labels" in search.calls[0].request.url.params["fields"].split(",")

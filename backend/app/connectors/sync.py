@@ -15,10 +15,12 @@ from sqlalchemy.orm import Session
 from app.connectors.base import as_utc
 from app.connectors.http import ConnectorError, NeedsAuthError, NotConfiguredError
 from app.connectors.importer import import_messages
+from app.connectors.jira import JiraConnector
 from app.connectors.registry import build_connector
 from app.core.crypto import DecryptionError
 from app.models import Source
 from app.models.source import SYNC_ERROR, SYNC_NEEDS_AUTH, SYNC_OK
+from app.tasks.pushed import pushed_task_keys
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +98,9 @@ def _failed(db: Session, source: Source, sync_status: str, message: str, reason:
 def _fetch_and_store(db: Session, source: Source) -> SyncOutcome:
     try:
         with build_connector(source) as connector:
+            if isinstance(connector, JiraConnector):
+                # Issues pushed for tasks are not client messages (no loop)
+                connector.skip_keys = pushed_task_keys(db, source.project_id)
             since = as_utc(source.last_synced_at) if source.last_synced_at else None
             messages = connector.fetch(since=since)
     except NotConfiguredError as exc:

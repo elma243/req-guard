@@ -21,6 +21,7 @@ from app.nlp.extraction import extract_requirements
 from app.nlp.validate import validate_project
 from app.schemas.extraction import ExtractResult
 from app.schemas.message import MessageOut, MessagePage, RetranscribeRequest, UnseenMessages, VoiceInfo
+from app.tasks.pushed import not_pushed_task_message
 
 router = APIRouter(prefix="/projects/{project_id}/messages", tags=["messages"])
 
@@ -97,7 +98,8 @@ def list_messages(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> MessagePage:
-    conditions = [Message.project_id == project.id]
+    # Jira issues pushed for tasks are hidden (kept in the database)
+    conditions = [Message.project_id == project.id, not_pushed_task_message(project.id)]
     if source:
         conditions.append(Message.source == source)
     if author and author.strip():

@@ -25,6 +25,8 @@ AUTH_HINT = "Check JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN in backend/.env.
 PAGE_SIZE = 100
 # JQL dates have minute precision and use the Jira user's time zone, so look back a bit further
 SINCE_MARGIN = timedelta(days=1)
+# Label on every issue ReqGuard creates for a task ("Push to Jira"); the connector never imports these issues
+REQGUARD_LABEL = "reqguard-task"
 
 # ---------------------------------------------------------------------------
 # Atlassian Document Format → plain text
@@ -162,9 +164,12 @@ class JiraConnector(ApiConnector):
         api_token: str,
         client: httpx.Client | None = None,
         state: dict | None = None,
+        skip_keys: set[str] | None = None,
     ):
         super().__init__(client, state)
         self.settings = settings
+        # Keys of issues ReqGuard pushed for tasks (set by the sync); skipped like issues with REQGUARD_LABEL
+        self.skip_keys: set[str] = set(skip_keys or ())
         self.base_url = base_url.rstrip("/")
         self.auth = httpx.BasicAuth(email, api_token)
 
@@ -188,7 +193,7 @@ class JiraConnector(ApiConnector):
         jql += " ORDER BY created ASC"
         params: dict[str, Any] = {
             "jql": jql,
-            "fields": "summary,description,reporter,creator,created,updated,attachment",
+            "fields": "summary,description,reporter,creator,created,updated,attachment,labels",
             "maxResults": PAGE_SIZE,
         }
         issues: list[dict] = []
@@ -256,9 +261,17 @@ class JiraConnector(ApiConnector):
         url = attachment.url or f"{self.base_url}/rest/api/3/attachment/content/{attachment.file_id}"
         return download(self.client, url, service=SERVICE, auth_hint=AUTH_HINT, auth=self.auth)
 
+    def is_pushed_task(self, issue: dict) -> bool:
+        """An issue ReqGuard created for a task: not a client message, so it is not imported (no loop)."""
+        key = str(issue.get("key") or "")
+        labels = (issue.get("fields") or {}).get("labels") or []
+        return REQGUARD_LABEL in labels or (bool(key) and key in self.skip_keys)
+
     def fetch(self, since: datetime | None = None) -> list[NormalizedMessage]:
         messages: list[NormalizedMessage] = []
         for issue in self._issues(since):
+            if self.is_pushed_task(issue):
+                continue  # with its comments and attachments
             key = str(issue.get("key") or issue.get("id"))
             fields = issue.get("fields") or {}
             created = _jira_date(fields.get("created"))
@@ -347,6 +360,14 @@ def _error_detail(response: httpx.Response) -> str:
     return "; ".join(messages)[:300]
 
 
+def _rejects_labels(response: httpx.Response) -> bool:
+    try:
+        errors = response.json().get("errors") or {}
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(errors, dict) and "labels" in errors
+
+
 class JiraIssueCreator:
     """Creates issues with POST /rest/api/3/issue, using the same credentials as the connector."""
 
@@ -369,27 +390,37 @@ class JiraIssueCreator:
     def issue_url(self, key: str) -> str:
         return f"{self.base_url}/browse/{key}"
 
-    def create(self, *, project_key: str, issue_type: str, summary: str, description: dict) -> str:
-        """The new issue's key (e.g. DEV-12). Raises ConnectorError with Jira's reason."""
-        body = {
-            "fields": {
-                "project": {"key": project_key},
-                "issuetype": {"name": issue_type},
-                "summary": summary_text(summary),
-                "description": description,
-            }
-        }
-        response = send(
+    def _post_issue(self, fields: dict) -> httpx.Response:
+        return send(
             self.client,
             "POST",
             f"{self.base_url}/rest/api/3/issue",
             service=SERVICE,
             auth_hint=AUTH_HINT,
             allow_status=(400,),
-            json=body,
+            json={"fields": fields},
             auth=self.auth,
             headers={"Accept": "application/json"},
         )
+
+    def create(self, *, project_key: str, issue_type: str, summary: str, description: dict) -> str:
+        """The new issue's key (e.g. DEV-12). Raises ConnectorError with Jira's reason.
+
+        The issue gets the REQGUARD_LABEL label, so the Jira connector does not import it as a client message. When
+        the project's create screen has no labels field, Jira refuses it; the issue is then created without the label
+        (the sync still skips it by its key, which is stored on the task).
+        """
+        fields = {
+            "project": {"key": project_key},
+            "issuetype": {"name": issue_type},
+            "summary": summary_text(summary),
+            "description": description,
+            "labels": [REQGUARD_LABEL],
+        }
+        response = self._post_issue(fields)
+        if response.status_code == 400 and _rejects_labels(response):
+            fields.pop("labels")
+            response = self._post_issue(fields)
         if response.status_code == 400:
             detail = _error_detail(response)
             raise ConnectorError(
