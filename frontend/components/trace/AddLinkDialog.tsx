@@ -81,25 +81,25 @@ export default function AddLinkDialog({
         </div>
         <ErrorBanner message={error} />
         {targets === null ? (
-          <p className="text-sm text-zinc-500">Searching…</p>
+          <p className="text-sm text-ink-2">Searching…</p>
         ) : targets.length === 0 ? (
-          <p className="text-sm text-zinc-500">Nothing found in the analysed repository.</p>
+          <p className="text-sm text-ink-2">Nothing found in the analysed repository.</p>
         ) : (
-          <ul className="max-h-80 divide-y divide-white/5 overflow-y-auto rounded-lg border border-white/10">
+          <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-md border border-line">
             {targets.map((t) => (
-              <li key={`${t.target_type}:${t.key}`} className="flex items-center gap-2 px-3 py-2 text-sm">
+              <li key={`${t.target_type}:${t.key}`} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-subtle">
                 <div className="min-w-0 flex-1">
-                  <p className="break-all font-mono text-xs text-zinc-200">{t.label}</p>
-                  {t.detail && <p className="truncate text-xs text-zinc-500">{t.detail}</p>}
+                  <p className="font-mono text-xs break-all text-ink">{t.label}</p>
+                  {t.detail && <p className="truncate text-xs text-muted">{t.detail}</p>}
                 </div>
-                <a href={t.url} target="_blank" rel="noreferrer" className="text-xs text-indigo-300 hover:underline">
+                <a href={t.url} target="_blank" rel="noreferrer" className="text-xs font-medium text-stage hover:underline">
                   GitHub ↗
                 </a>
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => void pick(t)}
-                  className="rounded px-2 py-1 text-xs text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50"
+                  className="rounded-md border border-stage/40 bg-panel px-2 py-1 text-xs font-medium text-stage hover:bg-stage-tint disabled:opacity-50"
                 >
                   Link
                 </button>

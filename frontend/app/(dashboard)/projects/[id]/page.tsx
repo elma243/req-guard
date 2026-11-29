@@ -5,7 +5,17 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ModulesEditor from "@/components/ModulesEditor";
 import RepoCard from "@/components/repo/RepoCard";
-import { ErrorBanner, Label, dangerButton, errorText, inputClass, primaryButton } from "@/components/ui";
+import {
+  ErrorBanner,
+  Label,
+  PageHeader,
+  cardClass,
+  dangerButton,
+  errorText,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+} from "@/components/ui";
 import {
   deleteProject,
   getProject,
@@ -90,103 +100,109 @@ export default function ProjectDetailPage() {
     return (
       <div className="max-w-3xl space-y-4">
         <ErrorBanner message={loadError} />
-        <Link href="/projects" className="text-sm text-indigo-300 hover:text-indigo-200">
+        <Link href="/projects" className="text-sm font-medium text-stage hover:underline">
           ← Back to projects
         </Link>
       </div>
     );
   }
-  if (!project) return <p className="text-sm text-zinc-500">Loading project...</p>;
+  if (!project) return <p className="text-sm text-ink-2">Loading project...</p>;
 
   return (
-    <div className="max-w-3xl">
-      <Link href="/projects" className="text-sm text-zinc-400 hover:text-zinc-100">
-        ← Projects
-      </Link>
-      <div className="mt-3 flex items-start justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1>
-        <Link href={`/projects/${id}/team`} className={primaryButton}>
-          Team
-        </Link>
-      </div>
-
-      <form onSubmit={handleSave} className="mt-6 space-y-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-6">
-        <div>
-          <Label htmlFor="name">Name</Label>
-          <input
-            id="name"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            maxLength={200}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <Label htmlFor="description">Description</Label>
-          <textarea
-            id="description"
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            rows={3}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <Label htmlFor="scope">Scope</Label>
-          <textarea
-            id="scope"
-            value={form.scope_text}
-            onChange={(e) => setForm({ ...form, scope_text: e.target.value })}
-            rows={6}
-            className={inputClass}
-          />
-        </div>
-        <ModulesEditor modules={modules} onChange={setModules} />
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-zinc-300">Jira project for tasks</legend>
-          <p className="text-xs text-zinc-500">
-            &quot;Push to Jira&quot; on the Tasks page creates issues here. It can be a different Jira project from the
-            one client messages are imported from. Leave the key empty to turn it off.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="jira-key">Project key</Label>
-              <input
-                id="jira-key"
-                value={jira.key}
-                onChange={(e) => setJira({ ...jira, key: e.target.value.toUpperCase() })}
-                placeholder="DEV"
-                maxLength={30}
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <Label htmlFor="jira-type">Issue type</Label>
-              <input
-                id="jira-type"
-                value={jira.issueType}
-                onChange={(e) => setJira({ ...jira, issueType: e.target.value })}
-                placeholder="Task"
-                maxLength={50}
-                className={inputClass}
-              />
-            </div>
+    <>
+      <PageHeader
+        crumbs={["Projects", project.name]}
+        title={project.name}
+        actions={
+          <>
+            <Link href="/projects" className={secondaryButton}>
+              ← Projects
+            </Link>
+            <Link href={`/projects/${id}/team`} className={primaryButton}>
+              Team
+            </Link>
+          </>
+        }
+      />
+      <div className="max-w-3xl">
+        <form onSubmit={handleSave} className={`${cardClass} space-y-4 p-6`}>
+          <div>
+            <Label htmlFor="name">Name</Label>
+            <input
+              id="name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              maxLength={200}
+              className={inputClass}
+            />
           </div>
-        </fieldset>
-        <ErrorBanner message={error} />
-        {saved &&<p className="text-sm text-emerald-300">Saved.</p>}
-        <div className="flex justify-between gap-3">
-          <button type="submit" disabled={busy} className={primaryButton}>
-            Save changes
-          </button>
-          <button type="button" onClick={handleDelete} disabled={busy} className={dangerButton}>
-            Delete project
-          </button>
+          <div>
+            <Label htmlFor="description">Description</Label>
+            <textarea
+              id="description"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              rows={3}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <Label htmlFor="scope">Scope</Label>
+            <textarea
+              id="scope"
+              value={form.scope_text}
+              onChange={(e) => setForm({ ...form, scope_text: e.target.value })}
+              rows={6}
+              className={inputClass}
+            />
+          </div>
+          <ModulesEditor modules={modules} onChange={setModules} />
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-ink">Jira project for tasks</legend>
+            <p className="text-xs text-ink-2">
+              &quot;Push to Jira&quot; on the Tasks page creates issues here. It can be a different Jira project from
+              the one client messages are imported from. Leave the key empty to turn it off.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="jira-key">Project key</Label>
+                <input
+                  id="jira-key"
+                  value={jira.key}
+                  onChange={(e) => setJira({ ...jira, key: e.target.value.toUpperCase() })}
+                  placeholder="DEV"
+                  maxLength={30}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <Label htmlFor="jira-type">Issue type</Label>
+                <input
+                  id="jira-type"
+                  value={jira.issueType}
+                  onChange={(e) => setJira({ ...jira, issueType: e.target.value })}
+                  placeholder="Task"
+                  maxLength={50}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          </fieldset>
+          <ErrorBanner message={error} />
+          {saved && <p className="text-sm text-ok">Saved.</p>}
+          <div className="flex justify-between gap-3">
+            <button type="submit" disabled={busy} className={primaryButton}>
+              Save changes
+            </button>
+            <button type="button" onClick={handleDelete} disabled={busy} className={dangerButton}>
+              Delete project
+            </button>
+          </div>
+        </form>
+        <div className="mt-8">
+          <RepoCard projectId={id} />
         </div>
-      </form>
-      <div className="mt-8">
-        <RepoCard projectId={id} />
       </div>
-    </div>
+    </>
   );
 }

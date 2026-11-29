@@ -8,8 +8,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ToastStack, useToasts } from "@/components/Toast";
-import { ErrorBanner, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
-import { ModelBadge, StatusBadge, formatTime } from "@/components/requirements/labels";
+import {
+  ErrorBanner,
+  IdTag,
+  StatusDot,
+  errorText,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+} from "@/components/ui";
+import { ModelBadge, StatusText, formatTime } from "@/components/requirements/labels";
 import {
   ITEM_STATUSES,
   TEST_CASE_TYPES,
@@ -22,7 +30,6 @@ import {
   listTestCases,
   reviewCriterion,
   reviewTestCase,
-  testCaseExportUrl,
   type AcceptanceCriterion,
   type ItemStatus,
   type TestCase,
@@ -34,13 +41,9 @@ import { wordDiff } from "@/lib/wordDiff";
 import { describeGeneration } from "./generation";
 import { CriterionDialog, TYPE_LABELS, TestCaseDialog } from "./ItemDialogs";
 
-const BADGE = "whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1";
-const TYPE_STYLE: Record<TestCaseType, string> = {
-  positive: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/30",
-  negative: "bg-rose-400/10 text-rose-300 ring-rose-400/30",
-  edge: "bg-amber-400/10 text-amber-300 ring-amber-400/30",
-};
-const smallButton = "rounded px-2 py-1 text-xs transition disabled:opacity-50";
+const smallButton = "rounded-md px-2 py-1 text-xs font-medium transition disabled:opacity-50";
+// The test type is a kind, not a status: a quiet mono label
+const TYPE_LABEL = "rounded-sm border border-line px-1 font-mono text-[11px] tracking-wider text-ink-2 uppercase";
 
 type Filters = { status: ItemStatus | ""; type: TestCaseType | ""; requirement: string; needsReview: boolean };
 
@@ -123,31 +126,26 @@ export default function TestCasesView({ projectId }: { projectId: string }) {
 
   if (result?.error) {
     return (
-      <div className="mt-6">
+      <div>
         <ErrorBanner message={`Could not load test cases: ${result.error}`} />
       </div>
     );
   }
-  if (!groups) return <p className="mt-6 text-sm text-zinc-500">Loading…</p>;
+  if (!groups) return <p className="text-sm text-ink-2">Loading…</p>;
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="space-y-6">
+      <div className="space-y-3 rounded-md border border-line bg-panel p-3">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void generate()} disabled={working !== null} className={primaryButton}>
           {working === "generate" ? "Writing test cases…" : "Generate for all approved"}
         </button>
-        <a href={testCaseExportUrl(projectId, "csv")} download className={secondaryButton}>
-          Export CSV
-        </a>
-        <a href={testCaseExportUrl(projectId, "pdf")} download className={secondaryButton}>
-          Export PDF
-        </a>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-ink-2 sm:ml-2">
           The export lists approved requirements with their accepted criteria and test cases.
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <select
           aria-label="Filter by status"
           value={filters.status}
@@ -187,27 +185,28 @@ export default function TestCasesView({ projectId }: { projectId: string }) {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-sm text-zinc-300">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
             checked={filters.needsReview}
             onChange={(e) => setFilters((f) => ({ ...f, needsReview: e.target.checked }))}
-            className="size-4 accent-indigo-500"
+            className="size-4 accent-stage"
           />
           Needs review{needReview > 0 && ` (${needReview})`}
         </label>
       </div>
+      </div>
 
       {groups.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">
+        <p className="rounded-md border border-dashed border-line-strong bg-panel px-4 py-3.5 text-sm text-ink-2">
           No approved requirements yet. Approve requirements on the{" "}
-          <Link href="/requirements" className="text-indigo-300 hover:underline">
+          <Link href="/requirements" className="font-medium text-stage hover:underline">
             Requirements
           </Link>{" "}
           page, then generate their test cases here.
         </p>
       ) : visible.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nothing matches these filters.</p>
+        <p className="text-sm text-ink-2">Nothing matches these filters.</p>
       ) : (
         <ul className="space-y-5">
           {visible.map(({ group: g, criteria, tests }) => (
@@ -285,19 +284,19 @@ function GroupCard({
   const busy = working !== null;
   const open = r.status !== "rejected" && r.status !== "merged";
   return (
-    <li className="rounded-xl border border-white/10 p-4">
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+    <li className="rounded-md border border-line bg-panel">
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-t-md border-b border-line border-l-[3px] border-l-stage bg-subtle/60 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-sm text-zinc-200">{r.code}</span>
-            <span className="text-xs text-zinc-500">v{r.version}</span>
+            <IdTag className="bg-panel!">{r.code}</IdTag>
+            <span className="font-mono text-xs text-ink-2">v{r.version}</span>
             {r.approved ? (
-              <span className={`${BADGE} bg-teal-400/10 text-teal-300 ring-teal-400/30`}>Approved</span>
+              <StatusDot tone="success">Approved</StatusDot>
             ) : (
-              <span className={`${BADGE} bg-white/5 text-zinc-400 ring-white/10`}>Not approved</span>
+              <StatusDot tone="neutral">Not approved</StatusDot>
             )}
           </p>
-          <p className="mt-1 text-sm text-zinc-300">{r.statement}</p>
+          <p className="mt-1 text-sm font-medium text-ink">{r.statement}</p>
         </div>
         {r.approved && (
           <div className="flex flex-wrap gap-2">
@@ -314,20 +313,20 @@ function GroupCard({
         )}
       </div>
       {!r.approved && g.test_cases.length > 0 && (
-        <p className="mt-2 text-xs text-amber-200/80">
+        <p className="mx-4 mt-3 rounded-md border border-warn/25 bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
           This requirement is no longer approved. Its test cases are kept for review; approve it again to generate more.
         </p>
       )}
 
       {criteria.length > 0 && (
-        <section className="mt-4">
-          <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500">Acceptance criteria</h3>
-          <ul className="mt-2 space-y-2">
+        <section className="px-4 pt-3">
+          <h3 className="font-mono text-[11px] font-medium tracking-wider text-ink-2 uppercase">Acceptance criteria</h3>
+          <ul className="mt-2 divide-y divide-line border-y border-line">
             {criteria.map((c) => (
-              <li key={c.id} className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
+              <li key={c.id} className="py-2">
                 <div className="flex flex-wrap items-start gap-2">
-                  <span className="font-mono text-xs text-zinc-400">{c.code}</span>
-                  <p className="min-w-0 flex-1 text-sm text-zinc-100">{c.text}</p>
+                  <IdTag>{c.code}</IdTag>
+                  <p className="min-w-0 flex-1 text-sm text-ink">{c.text}</p>
                 </div>
                 <ItemFooter
                   item={c}
@@ -344,10 +343,10 @@ function GroupCard({
         </section>
       )}
 
-      <section className="mt-4">
-        <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500">Test cases</h3>
+      <section className="px-4 pt-3 pb-4">
+        <h3 className="font-mono text-[11px] font-medium tracking-wider text-ink-2 uppercase">Test cases</h3>
         {tests.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">
+          <p className="mt-2 text-sm text-ink-2">
             {g.test_cases.length === 0
               ? r.approved
                 ? "No test cases yet. Generate them or add one by hand."
@@ -357,11 +356,11 @@ function GroupCard({
         ) : (
           <ul className="mt-2 space-y-2">
             {tests.map((t) => (
-              <li key={t.id} className="rounded-lg border border-white/10 px-3 py-2.5">
+              <li key={t.id} className="rounded-md border border-line px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-zinc-400">{t.code}</span>
-                  <span className="text-sm font-medium text-zinc-100">{t.title}</span>
-                  <span className={`${BADGE} ${TYPE_STYLE[t.type]}`}>{TYPE_LABELS[t.type]}</span>
+                  <IdTag>{t.code}</IdTag>
+                  <span className="text-sm font-semibold text-ink">{t.title}</span>
+                  <span className={TYPE_LABEL}>{TYPE_LABELS[t.type]}</span>
                 </div>
                 <Steps given={t.given} when={t.when} then={t.then} />
                 <ItemFooter
@@ -371,7 +370,7 @@ function GroupCard({
                       Verifies{" "}
                       {t.criterion_code ? (
                         <>
-                          {t.criterion_code}
+                          <span className="font-mono">{t.criterion_code}</span>
                           {t.criterion_status === "rejected" && " (rejected)"}
                         </>
                       ) : (
@@ -396,7 +395,7 @@ function GroupCard({
 
 function Steps({ given, when, then }: { given: string; when: string; then: string }) {
   return (
-    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+    <dl className="mt-2 divide-y divide-line rounded-md border border-line text-sm">
       {(
         [
           ["Given", given],
@@ -404,9 +403,9 @@ function Steps({ given, when, then }: { given: string; when: string; then: strin
           ["Then", then],
         ] as const
       ).map(([label, text]) => (
-        <div key={label} className="contents">
-          <dt className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</dt>
-          <dd className="text-zinc-300">{text}</dd>
+        <div key={label} className="grid grid-cols-[3.5rem_1fr] gap-3 px-3 py-1.5">
+          <dt className="pt-0.5 font-mono text-[11px] font-semibold tracking-wider text-stage uppercase">{label}</dt>
+          <dd className="text-ink">{text}</dd>
         </div>
       ))}
     </dl>
@@ -433,14 +432,13 @@ function ItemFooter({
   const [showHistory, setShowHistory] = useState(false);
   return (
     <>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-        <StatusBadge status={item.status} />
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <StatusText status={item.status} />
         {item.needs_review && (
-          <span
-            className={`${BADGE} bg-orange-400/10 text-orange-300 ring-orange-400/30`}
-            title="The requirement changed after this was written. Check it still fits, then accept or edit it."
-          >
-            Needs review
+          <span title="The requirement changed after this was written. Check it still fits, then accept or edit it.">
+            <StatusDot tone="warning" className="font-medium text-warn!">
+              Needs review
+            </StatusDot>
           </span>
         )}
         <span>{item.origin === "user" ? "Written by you" : item.status === "edited" ? "AI, edited" : "AI-suggested"}</span>
@@ -451,7 +449,7 @@ function ItemFooter({
             <button
               type="button"
               onClick={() => setShowHistory((v) => !v)}
-              className={`${smallButton} text-zinc-400 hover:bg-white/5`}
+              className={`${smallButton} text-ink-2 hover:bg-subtle`}
               aria-expanded={showHistory}
             >
               History
@@ -462,12 +460,12 @@ function ItemFooter({
               type="button"
               onClick={onAccept}
               disabled={disabled}
-              className={`${smallButton} text-emerald-300 hover:bg-emerald-500/10`}
+              className={`${smallButton} text-ok hover:bg-ok-soft`}
             >
               Accept
             </button>
           )}
-          <button type="button" onClick={onEdit} disabled={disabled} className={`${smallButton} text-sky-300 hover:bg-sky-500/10`}>
+          <button type="button" onClick={onEdit} disabled={disabled} className={`${smallButton} text-stage hover:bg-stage-tint`}>
             Edit
           </button>
           {item.status !== "rejected" && (
@@ -475,7 +473,7 @@ function ItemFooter({
               type="button"
               onClick={onReject}
               disabled={disabled}
-              className={`${smallButton} text-rose-300 hover:bg-rose-500/10`}
+              className={`${smallButton} text-danger hover:bg-danger-soft`}
             >
               Reject
             </button>
@@ -493,11 +491,11 @@ function Diff({ before, after }: { before: string; after: string }) {
     <>
       {wordDiff(before, after).map((part, index) =>
         part.kind === "added" ? (
-          <ins key={index} className="rounded-sm bg-emerald-400/15 text-emerald-200 no-underline">
+          <ins key={index} className="rounded-sm bg-ok-soft text-ok no-underline">
             {part.text}
           </ins>
         ) : part.kind === "removed" ? (
-          <del key={index} className="rounded-sm bg-rose-400/15 text-rose-200">
+          <del key={index} className="rounded-sm bg-danger-soft text-danger">
             {part.text}
           </del>
         ) : (
@@ -510,10 +508,10 @@ function Diff({ before, after }: { before: string; after: string }) {
 
 function VersionHeader({ v }: { v: { version: number; origin: "ai" | "user"; created_by_name: string | null; created_at: string } }) {
   return (
-    <p className="flex flex-wrap gap-2 text-xs text-zinc-500">
-      <span className="font-mono text-zinc-300">v{v.version}</span>
+    <p className="flex flex-wrap gap-2 text-xs text-ink-2">
+      <span className="font-mono font-medium text-ink">v{v.version}</span>
       <span>{v.origin === "ai" ? "AI" : (v.created_by_name ?? "Deleted user")}</span>
-      <span className="tabular-nums">{formatTime(v.created_at)}</span>
+      <span className="font-mono tabular-nums">{formatTime(v.created_at)}</span>
     </p>
   );
 }
@@ -521,14 +519,14 @@ function VersionHeader({ v }: { v: { version: number; origin: "ai" | "user"; cre
 function CriterionHistory({ criterion }: { criterion: AcceptanceCriterion }) {
   const versions = criterion.versions;
   return (
-    <ol className="space-y-2 border-l border-white/10 pl-3">
+    <ol className="space-y-2 border-l-2 border-line pl-3">
       {versions
         .map((v, i) => ({ v, before: versions[i - 1] }))
         .reverse()
         .map(({ v, before }) => (
           <li key={v.version}>
             <VersionHeader v={v} />
-            <p className="text-sm text-zinc-300">{before ? <Diff before={before.text} after={v.text} /> : v.text}</p>
+            <p className="text-sm text-ink">{before ? <Diff before={before.text} after={v.text} /> : v.text}</p>
           </li>
         ))}
     </ol>
@@ -537,24 +535,24 @@ function CriterionHistory({ criterion }: { criterion: AcceptanceCriterion }) {
 
 function TestCaseHistory({ versions }: { versions: TestCaseVersion[] }) {
   return (
-    <ol className="space-y-3 border-l border-white/10 pl-3">
+    <ol className="space-y-3 border-l-2 border-line pl-3">
       {versions
         .map((v, i) => ({ v, before: versions[i - 1] }))
         .reverse()
         .map(({ v, before }) => (
-          <li key={v.version} className="text-sm text-zinc-300">
+          <li key={v.version} className="text-sm text-ink">
             <VersionHeader v={v} />
             <p className="font-medium">
               {before ? <Diff before={before.title} after={v.title} /> : v.title}
               {before && before.type !== v.type && (
-                <span className="ml-2 text-xs text-zinc-500">
+                <span className="ml-2 text-xs text-ink-2">
                   {TYPE_LABELS[before.type]} → {TYPE_LABELS[v.type]}
                 </span>
               )}
             </p>
             {(["given", "when", "then"] as const).map((step) => (
               <p key={step}>
-                <span className="text-xs uppercase tracking-wider text-zinc-500">{step} </span>
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-stage uppercase">{step} </span>
                 {before ? <Diff before={before[step]} after={v[step]} /> : v[step]}
               </p>
             ))}

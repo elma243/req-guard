@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import Modal from "@/components/Modal";
-import { ErrorBanner, Label, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import {
+  ErrorBanner,
+  Label,
+  QuoteBlock,
+  errorText,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+} from "@/components/ui";
 import {
   editRequirement,
   type NfrCategory,
@@ -68,13 +76,15 @@ export default function EditDialog({
         }}
       >
         {r.sources.length > 0 && (
-          <ul className="max-h-32 space-y-1 overflow-y-auto border-l-2 border-white/10 pl-3 text-sm text-zinc-400">
-            {r.sources.map((s) => (
-              <li key={`${s.message_id}-${s.source_sentence}`} className="whitespace-pre-line">
-                “{s.source_sentence}”
-              </li>
-            ))}
-          </ul>
+          <QuoteBlock className="max-h-32 overflow-y-auto">
+            <ul className="space-y-1 text-ink-2">
+              {r.sources.map((s) => (
+                <li key={`${s.message_id}-${s.source_sentence}`} className="whitespace-pre-line">
+                  “{s.source_sentence}”
+                </li>
+              ))}
+            </ul>
+          </QuoteBlock>
         )}
         <div>
           <Label htmlFor="edit-statement">Requirement (English)</Label>
@@ -136,7 +146,7 @@ export default function EditDialog({
         </div>
         <ErrorBanner message={error} />
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-ink-2">
             Saved as version {v.version + 1}. The status becomes edited.
             {r.test_case_count > 0 &&
               ` Its ${r.test_case_count} test case${r.test_case_count === 1 ? "" : "s"} will be marked "needs review".`}

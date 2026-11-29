@@ -69,7 +69,7 @@ export default function RegisterPage() {
   return (
     <AuthShell>
       <h2 className="text-2xl font-semibold tracking-tight">Create your account</h2>
-      <p className="mt-1.5 text-sm text-zinc-400">Start tracing requirements to code and tests.</p>
+      <p className="mt-1.5 text-sm text-ink-2">Start tracing requirements to code and tests.</p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         {FIELDS.map((f) => (
@@ -93,9 +93,9 @@ export default function RegisterPage() {
         <SubmitButton loading={loading} label="Create account" loadingLabel="Creating account..." />
       </form>
 
-      <p className="mt-8 text-center text-sm text-zinc-500">
+      <p className="mt-8 text-center text-sm text-ink-2">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-indigo-300 transition hover:text-indigo-200">
+        <Link href="/login" className="font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage">
           Sign in
         </Link>
       </p>

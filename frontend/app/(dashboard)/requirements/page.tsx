@@ -2,16 +2,18 @@
 
 import NoProjectSelected from "@/components/NoProjectSelected";
 import RequirementsView from "@/components/requirements/RequirementsView";
+import { PageHeader } from "@/components/ui";
 import { useSelectedProject } from "@/lib/selectedProject";
 
 export default function RequirementsPage() {
   const projectId = useSelectedProject();
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Requirements</h1>
-      <p className="mt-1.5 text-sm text-zinc-400">
-        Review what was extracted from client messages. Each requirement keeps the client&apos;s original sentence.
-      </p>
+      <PageHeader
+        crumbs={["Project", "Refine", "Requirements"]}
+        title="Requirements"
+        description="Review what was extracted from client messages. Each requirement keeps the client's original sentence."
+      />
       {projectId ? <RequirementsView key={projectId} projectId={projectId} /> : <NoProjectSelected />}
     </>
   );

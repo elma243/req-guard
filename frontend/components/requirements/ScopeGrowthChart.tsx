@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Requirement } from "@/lib/api";
+import { STAGE_COLORS } from "@/lib/stages";
 
 // Scope growth: accepted requirements and change requests, counted up week by week. A requirement's week is when
 // the client first asked for it (its earliest source message), not when it was extracted or reviewed.
 
-// Categorical slots 1 and 2 of the reference palette, dark steps (validated against the zinc-950 surface)
+// Accepted in the Refine stage blue; change requests in the "needs attention" amber (both >= 3:1 on white)
 const SERIES = [
-  { key: "accepted", label: "Accepted", color: "#3987e5" },
-  { key: "changes", label: "Change requests", color: "#d95926" },
+  { key: "accepted", label: "Accepted", color: STAGE_COLORS.refine.accent },
+  { key: "changes", label: "Change requests", color: STAGE_COLORS.deliver.accent },
 ] as const;
 
 type Week = { start: Date; accepted: number; changes: number };
@@ -108,15 +109,15 @@ export default function ScopeGrowthChart({ requirements }: { requirements: Requi
   const span = `${weekLabel(weeks[0].start)} – ${weekLabel(new Date(lastWeek.start.getTime() + 6 * DAY_MS))}`;
 
   return (
-    <section aria-labelledby="scope-growth-title" className="mt-6 rounded-2xl border border-white/10 p-4">
+    <section aria-labelledby="scope-growth-title" className="rounded-md border border-line bg-panel p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
-          <h2 id="scope-growth-title" className="text-sm font-medium text-zinc-200">
+          <h2 id="scope-growth-title" className="text-sm font-semibold text-ink">
             Scope growth
           </h2>
-          <p className="text-xs text-zinc-500">Counted up by the week the client first asked · {span}</p>
+          <p className="text-xs text-ink-2">Counted up by the week the client first asked · {span}</p>
         </div>
-        <ul className="flex gap-4 text-xs text-zinc-400" aria-hidden="true">
+        <ul className="flex gap-4 text-xs text-ink-2" aria-hidden="true">
           {SERIES.map((s) => (
             <li key={s.key} className="flex items-center gap-1.5">
               <span className="h-0.5 w-4 rounded-full" style={{ background: s.color }} />
@@ -131,8 +132,8 @@ export default function ScopeGrowthChart({ requirements }: { requirements: Requi
           <svg width={width} height={HEIGHT} role="img" aria-label={`Scope growth chart: ${lastWeek.accepted} accepted requirements and ${lastWeek.changes} change requests by the week of ${weekLabel(lastWeek.start)}`}>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={PAD.left} x2={PAD.left + plotWidth} y1={y(t)} y2={y(t)} stroke="rgb(255 255 255 / 0.06)" />
-                <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-zinc-500 text-[10px] tabular-nums">
+                <line x1={PAD.left} x2={PAD.left + plotWidth} y1={y(t)} y2={y(t)} stroke="#E5E7EB" />
+                <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-ink-2 font-mono text-[10px] tabular-nums">
                   {t}
                 </text>
               </g>
@@ -143,13 +144,13 @@ export default function ScopeGrowthChart({ requirements }: { requirements: Requi
                 x={x(i)}
                 y={HEIGHT - 6}
                 textAnchor={weeks.length > 1 && i === 0 ? "start" : weeks.length > 1 && i === weeks.length - 1 ? "end" : "middle"}
-                className="fill-zinc-500 text-[10px]"
+                className="fill-ink-2 text-[10px]"
               >
                 {weekLabel(weeks[i].start)}
               </text>
             ))}
             {hover !== null && (
-              <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotHeight} stroke="rgb(255 255 255 / 0.25)" />
+              <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotHeight} stroke="#9CA3AF" />
             )}
             {SERIES.map((s) => (
               <path
@@ -170,13 +171,13 @@ export default function ScopeGrowthChart({ requirements }: { requirements: Requi
                   cy={y(weeks[hover][s.key])}
                   r={4}
                   fill={s.color}
-                  stroke="#09090b"
+                  stroke="#FFFFFF"
                   strokeWidth={2}
                 />
               ))}
             {ends.map((s) => (
-              <text key={s.key} x={x(weeks.length - 1) + 8} y={s.at} dy="0.32em" className="fill-zinc-300 text-[11px]">
-                {s.label} <tspan className="fill-zinc-100 font-medium tabular-nums">{s.value}</tspan>
+              <text key={s.key} x={x(weeks.length - 1) + 8} y={s.at} dy="0.32em" className="fill-ink-2 text-[11px]">
+                {s.label} <tspan className="fill-ink font-semibold tabular-nums">{s.value}</tspan>
               </text>
             ))}
             <rect
@@ -193,15 +194,15 @@ export default function ScopeGrowthChart({ requirements }: { requirements: Requi
         {hovered && hover !== null && (
           <div
             role="status"
-            className="pointer-events-none absolute top-0 z-10 w-44 rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-xs shadow-xl"
+            className="pointer-events-none absolute top-0 z-10 w-44 rounded-md border border-line bg-panel px-3 py-2 text-xs shadow-lg"
             style={{ left: Math.min(Math.max(x(hover) - 88, 0), Math.max(width - 176, 0)) }}
           >
-            <p className="text-zinc-400">Week of {weekLabel(hovered.start)}</p>
+            <p className="text-ink-2">Week of {weekLabel(hovered.start)}</p>
             {SERIES.map((s) => (
-              <p key={s.key} className="mt-1 flex items-center gap-2 text-zinc-300">
+              <p key={s.key} className="mt-1 flex items-center gap-2 text-ink-2">
                 <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />
                 {s.label}
-                <span className="ml-auto font-medium tabular-nums text-zinc-100">{hovered[s.key]}</span>
+                <span className="ml-auto font-mono font-semibold tabular-nums text-ink">{hovered[s.key]}</span>
               </p>
             ))}
           </div>

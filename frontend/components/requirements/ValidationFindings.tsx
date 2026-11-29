@@ -8,6 +8,7 @@ import {
   type RequirementDetail,
   type ValidationFinding,
 } from "@/lib/api";
+import { Badge, Button, QuoteBlock, StatusDot, cardClass, type BadgeTone } from "@/components/ui";
 import { SCORE_NOTE, ScoreBadge } from "./labels";
 
 const CRITERION_LABELS: Record<string, string> = {
@@ -29,37 +30,38 @@ export const CATEGORY_LABELS: Record<FindingCategory, string> = {
   change_request: "Possible change request",
 };
 
-const SEVERITY_STYLE: Record<FindingSeverity, string> = {
-  low: "text-zinc-400",
-  medium: "text-amber-300",
-  high: "text-rose-300",
+// Severity as a status dot: High = danger, Medium = needs attention, Low = neutral
+const SEVERITY_TONE: Record<FindingSeverity, BadgeTone> = {
+  low: "neutral",
+  medium: "warning",
+  high: "danger",
 };
 
 // Score, failed criteria and module: from the list row, so they show at once
 export function QualitySummary({ requirement: r }: { requirement: Requirement }) {
   if (r.quality_score === null) {
-    return <p className="text-sm text-zinc-500">Not validated yet. Click Validate above the list.</p>;
+    return <p className="text-sm text-ink-2">Not validated yet. Click Validate above the list.</p>;
   }
   return (
     <div className="space-y-2">
-      <p className="flex items-center gap-2 text-xs text-zinc-500">
+      <p className="flex items-center gap-2 text-xs text-ink-2">
         <ScoreBadge score={r.quality_score} />
         <span>{SCORE_NOTE}</span>
       </p>
       {r.quality_failed.length > 0 && (
-        <ul className="space-y-1 text-sm text-zinc-300">
+        <ul className="space-y-1.5 text-sm text-ink-2">
           {r.quality_failed.map((f) => (
             <li key={f.criterion}>
-              <span className="text-zinc-100">{CRITERION_LABELS[f.criterion] ?? f.criterion}</span>{" "}
-              <span className="text-xs tabular-nums text-zinc-500">{f.points} points</span>
-              <p className="text-xs text-zinc-400">{f.reason}</p>
+              <span className="font-medium text-ink">{CRITERION_LABELS[f.criterion] ?? f.criterion}</span>{" "}
+              <span className="font-mono text-xs tabular-nums text-muted">{f.points} points</span>
+              <p className="text-xs text-ink-2">{f.reason}</p>
             </li>
           ))}
         </ul>
       )}
       {r.module_name && (
-        <p className="text-xs text-zinc-400">
-          Possible module: <span className="text-zinc-200">{r.module_name}</span>
+        <p className="text-xs text-ink-2">
+          Possible module: <span className="font-medium text-ink">{r.module_name}</span>
         </p>
       )}
     </div>
@@ -82,31 +84,30 @@ export function FindingList({
   const findings = detail.findings.filter((f) => f.status !== "rejected");
   if (detail.quality_score === null) return null;
   if (findings.length === 0) {
-    return <p className="text-sm text-zinc-500">The checks found nothing here. A review is still needed.</p>;
+    return <p className="text-sm text-ink-2">The checks found nothing here. A review is still needed.</p>;
   }
   const open = detail.status !== "rejected" && detail.status !== "merged";
   return (
     <ul className="space-y-2">
       {findings.map((f) => (
-        <li key={f.id} className="rounded-lg border border-white/10 p-3 text-sm">
+        <li key={f.id} className={`${cardClass} p-3 text-sm`}>
           <p className="flex items-center justify-between gap-2 text-xs">
-            <span className="flex items-center gap-2 text-zinc-300">
+            <span className="flex items-center gap-2 font-medium text-ink">
               {CATEGORY_LABELS[f.category]}
               {f.confirmation === "unconfirmed" && (
-                <span
-                  title="No AI model could check this pair, so only the similarity models found it."
-                  className="rounded-full px-1.5 py-px text-[11px] text-zinc-400 ring-1 ring-white/15"
-                >
-                  Unconfirmed
+                <span title="No AI model could check this pair, so only the similarity models found it.">
+                  <Badge>Unconfirmed</Badge>
                 </span>
               )}
             </span>
-            <span className={`capitalize ${SEVERITY_STYLE[f.severity]}`}>{f.severity}</span>
+            <StatusDot tone={SEVERITY_TONE[f.severity]} className="capitalize">
+              {f.severity}
+            </StatusDot>
           </p>
-          <p className="mt-1 text-zinc-200">{f.reason}</p>
+          <p className="mt-1.5 text-ink">{f.reason}</p>
           {f.explanation && (
-            <p className="mt-1 text-xs text-zinc-400">
-              <span className="text-zinc-500">AI check: </span>
+            <p className="mt-1 text-xs text-ink-2">
+              <span className="font-medium text-muted">AI check: </span>
               {f.explanation}
             </p>
           )}
@@ -120,7 +121,7 @@ export function FindingList({
               onMergeInto={open && f.category === "duplicate" ? onMergeInto : undefined}
             />
           ) : (
-            <p className="mt-1 whitespace-pre-line text-xs text-zinc-500">“{f.evidence}”</p>
+            <QuoteBlock className="mt-2">“{f.evidence}”</QuoteBlock>
           )}
         </li>
       ))}
@@ -154,20 +155,15 @@ function PairFinding({
       {(onOpen || onMergeInto) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {onMergeInto && (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onMergeInto(relatedId)}
-              className="rounded-md border border-white/10 px-2.5 py-1 text-xs text-zinc-300 transition hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50"
-            >
+            <Button size="sm" disabled={disabled} onClick={() => onMergeInto(relatedId)}>
               Merge into {related}
-            </button>
+            </Button>
           )}
           {onOpen && (
             <button
               type="button"
               onClick={() => onOpen(relatedId)}
-              className="rounded-md px-2 py-1 text-xs text-indigo-300 transition hover:bg-white/5 hover:text-indigo-200"
+              className="rounded-md px-2 py-1 text-xs font-medium text-stage transition hover:bg-stage-tint"
             >
               Open {related}
             </button>
@@ -180,9 +176,9 @@ function PairFinding({
 
 function Statement({ label, text }: { label: string; text: string }) {
   return (
-    <div className="min-w-0 rounded-md bg-white/5 p-2">
-      <p className="font-mono text-[11px] text-zinc-500">{label}</p>
-      <p className="mt-1 break-words text-zinc-200">{text}</p>
+    <div className="min-w-0 rounded-md border border-line bg-subtle p-2">
+      <p className="font-mono text-[11px] text-ink-2">{label}</p>
+      <p className="mt-1 break-words text-ink">{text}</p>
     </div>
   );
 }

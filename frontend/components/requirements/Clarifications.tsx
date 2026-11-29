@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { dangerButton, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import { QuoteBlock, dangerButton, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import {
   MAX_QUESTION_CHARS,
   acceptProposal,
@@ -25,15 +25,9 @@ import {
 import { answersChanged } from "@/lib/newAnswers";
 import { wordDiff } from "@/lib/wordDiff";
 import { CATEGORY_LABELS } from "./ValidationFindings";
-import { formatTime } from "./labels";
+import { QuestionStateDot, formatTime } from "./labels";
 
 type Notice = (kind: "info" | "error", text: string) => void;
-
-const STATE_STYLE: Record<ClarificationQuestion["state"], string> = {
-  draft: "text-zinc-400 ring-white/10",
-  shared: "text-sky-300 ring-sky-400/30",
-  answered: "text-emerald-300 ring-emerald-400/30",
-};
 
 export default function Clarifications({
   projectId,
@@ -109,7 +103,7 @@ export default function Clarifications({
     <div className="space-y-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-sm font-medium text-zinc-200">Questions for the client</h4>
+          <h4 className="text-sm font-semibold text-ink">Questions for the client</h4>
           {!closed && !detail.approval && (
             <button type="button" onClick={generate} disabled={busy} className={`${secondaryButton} ml-auto !px-2.5 !py-1 text-xs`}>
               {working === "generate" ? "Writing…" : detail.questions.length ? "Suggest again" : "Suggest questions"}
@@ -117,7 +111,7 @@ export default function Clarifications({
           )}
         </div>
         {detail.questions.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">
+          <p className="mt-2 text-sm text-ink-2">
             No questions yet. Questions are suggested for possibly vague, incomplete or conflicting wording.
           </p>
         ) : (
@@ -140,9 +134,9 @@ export default function Clarifications({
           />
         )}
         {detail.questions.some((q) => q.state === "draft") && (
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-ink-2">
             Share questions from the{" "}
-            <Link href="/clarifications" className="text-indigo-300 hover:underline">
+            <Link href="/clarifications" className="font-medium text-stage hover:underline">
               Clarifications
             </Link>{" "}
             page. Nothing is sent to the client automatically.
@@ -152,18 +146,27 @@ export default function Clarifications({
 
       {detail.answers.length > 0 && (
         <div>
-          <h4 className="text-sm font-medium text-zinc-200">Client answers</h4>
-          <ul className="mt-2 space-y-2">
+          <h4 className="text-sm font-semibold text-ink">Client answers</h4>
+          <ul className="mt-2 space-y-3">
             {detail.answers.map((a) => (
-              <li key={a.id} className="rounded-lg border border-white/10 p-3">
-                <p className="text-xs text-zinc-400">Q: {a.question_text}</p>
-                <p className="mt-1 whitespace-pre-line text-sm text-zinc-100">{a.text}</p>
-                <p className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
-                  <span className="tabular-nums">{formatTime(a.answered_at)}</span>
-                  {newIds.has(a.id) && (
-                    <span className="rounded-full bg-indigo-400/15 px-1.5 text-indigo-200 ring-1 ring-indigo-400/40">New</span>
-                  )}
-                </p>
+              <li key={a.id}>
+                <p className="text-xs text-ink-2">Q: {a.question_text}</p>
+                <QuoteBlock
+                  className="mt-1 border-stage!"
+                  channel="client"
+                  meta={
+                    <>
+                      <span className="font-mono tabular-nums">{formatTime(a.answered_at)}</span>
+                      {newIds.has(a.id) && (
+                        <span className="rounded-sm bg-stage-tint px-1.5 font-medium text-stage ring-1 ring-stage/30">
+                          New
+                        </span>
+                      )}
+                    </>
+                  }
+                >
+                  {a.text}
+                </QuoteBlock>
               </li>
             ))}
           </ul>
@@ -218,7 +221,7 @@ function QuestionItem({
   const origin = q.origin === "user" ? "Yours" : q.status === "edited" ? "AI, edited" : "AI-suggested";
 
   return (
-    <li className="rounded-lg border border-white/10 p-3">
+    <li className="rounded-md border border-line bg-panel p-3">
       {editing ? (
         <form
           onSubmit={(e) => {
@@ -245,10 +248,10 @@ function QuestionItem({
           </div>
         </form>
       ) : (
-        <p className="text-sm text-zinc-100">{q.text}</p>
+        <p className="text-sm text-ink">{q.text}</p>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-        <span className={`rounded-full px-2 py-0.5 capitalize ring-1 ${STATE_STYLE[q.state]}`}>{q.state}</span>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <QuestionStateDot state={q.state} />
         <span>{origin}</span>
         <span>
           ·{" "}
@@ -267,7 +270,7 @@ function QuestionItem({
                 setText(q.text);
                 setEditing(true);
               }}
-              className="rounded px-1.5 py-0.5 text-zinc-300 hover:bg-white/5"
+              className="rounded-md px-1.5 py-0.5 font-medium text-stage hover:bg-stage-tint"
             >
               Edit
             </button>
@@ -276,7 +279,7 @@ function QuestionItem({
                 type="button"
                 disabled={disabled}
                 onClick={() => void onDelete()}
-                className="rounded px-1.5 py-0.5 text-rose-300 hover:bg-rose-500/10"
+                className="rounded-md px-1.5 py-0.5 font-medium text-danger hover:bg-danger-soft"
               >
                 Delete
               </button>
@@ -293,7 +296,7 @@ function AddQuestion({ disabled, onAdd }: { disabled: boolean; onAdd: (text: str
   const [text, setText] = useState("");
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} disabled={disabled} className="mt-2 text-xs text-indigo-300 hover:underline">
+      <button type="button" onClick={() => setOpen(true)} disabled={disabled} className="mt-2 text-xs font-medium text-stage hover:underline">
         + Add your own question
       </button>
     );
@@ -352,31 +355,17 @@ function ProposalCard({
   const [text, setText] = useState(p.statement ?? current);
 
   return (
-    <div className="rounded-lg border border-indigo-400/30 bg-indigo-500/5 p-3">
-      <h4 className="text-sm font-medium text-indigo-200">Proposed update (AI suggestion)</h4>
+    <div className="rounded-md border border-stage/30 bg-stage-tint p-3">
+      <h4 className="text-sm font-semibold text-stage">Proposed update (AI suggestion)</h4>
       {p.not_enough_information ? (
-        <p className="mt-2 text-sm text-zinc-300">
+        <p className="mt-2 text-sm text-ink">
           Not enough information in the answers to update the statement{p.reason ? `: ${p.reason}` : "."} You can
           write the update yourself.
         </p>
       ) : (
         <>
-          <p className="mt-2 text-sm leading-relaxed text-zinc-300">
-            {wordDiff(current, p.statement ?? "").map((part, index) =>
-              part.kind === "added" ? (
-                <ins key={index} className="rounded-sm bg-emerald-400/15 text-emerald-200 no-underline">
-                  {part.text}
-                </ins>
-              ) : part.kind === "removed" ? (
-                <del key={index} className="rounded-sm bg-rose-400/15 text-rose-200">
-                  {part.text}
-                </del>
-              ) : (
-                <span key={index}>{part.text}</span>
-              ),
-            )}
-          </p>
-          {p.reason && <p className="mt-1 text-xs text-zinc-400">{p.reason}</p>}
+          <BeforeAfter current={current} proposed={p.statement ?? ""} />
+          {p.reason && <p className="mt-2 text-xs text-ink-2">{p.reason}</p>}
         </>
       )}
       {editing && (
@@ -389,7 +378,7 @@ function ProposalCard({
           className={`${inputClass} mt-2`}
         />
       )}
-      {approved && <p className="mt-2 text-xs text-amber-300">Accepting creates a new version and removes the approval.</p>}
+      {approved && <p className="mt-2 text-xs text-warn">Accepting creates a new version and removes the approval.</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {editing ? (
           <button
@@ -414,7 +403,44 @@ function ProposalCard({
           {p.not_enough_information ? "Dismiss" : "Reject"}
         </button>
       </div>
-      <p className="mt-2 text-xs text-zinc-500">Created {formatTime(p.created_at)} · validation runs again after saving</p>
+      <p className="mt-2 text-xs text-ink-2">Created {formatTime(p.created_at)} · validation runs again after saving</p>
+    </div>
+  );
+}
+
+// The same word diff, split in two: removed words marked in Before, added words marked in After
+function BeforeAfter({ current, proposed }: { current: string; proposed: string }) {
+  const parts = wordDiff(current, proposed);
+  return (
+    <div className="mt-2 grid gap-2 text-sm leading-relaxed sm:grid-cols-2">
+      <div className="rounded-md border border-line bg-panel p-2.5">
+        <p className="mb-1 font-mono text-[11px] font-medium tracking-wider text-ink-2 uppercase">Before</p>
+        <p className="text-ink">
+          {parts.map((part, index) =>
+            part.kind === "added" ? null : part.kind === "removed" ? (
+              <del key={index} className="rounded-sm bg-danger-soft text-danger">
+                {part.text}
+              </del>
+            ) : (
+              <span key={index}>{part.text}</span>
+            ),
+          )}
+        </p>
+      </div>
+      <div className="rounded-md border border-stage/40 bg-panel p-2.5">
+        <p className="mb-1 font-mono text-[11px] font-medium tracking-wider text-stage uppercase">After</p>
+        <p className="text-ink">
+          {parts.map((part, index) =>
+            part.kind === "removed" ? null : part.kind === "added" ? (
+              <ins key={index} className="rounded-sm bg-ok-soft text-ok no-underline">
+                {part.text}
+              </ins>
+            ) : (
+              <span key={index}>{part.text}</span>
+            ),
+          )}
+        </p>
+      </div>
     </div>
   );
 }

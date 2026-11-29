@@ -7,7 +7,16 @@
 
 import { useEffect, useState } from "react";
 import TagInput from "@/components/TagInput";
-import { ErrorBanner, Label, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import {
+  ErrorBanner,
+  Label,
+  StatusDot,
+  errorText,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  type BadgeTone,
+} from "@/components/ui";
 import {
   SYNC_INTERVALS,
   createSource,
@@ -26,9 +35,9 @@ import { timeAgo, timeUntil } from "@/lib/time";
 const CLOCK_MS = 30_000;
 
 const smallPrimary =
-  "rounded-lg bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60";
+  "rounded-md bg-stage px-2.5 py-1 text-xs font-medium text-on-accent transition hover:bg-stage-hover disabled:cursor-not-allowed disabled:opacity-60";
 const smallSecondary =
-  "rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-white/5 hover:text-zinc-100";
+  "rounded-md border border-line-strong bg-panel px-2.5 py-1 text-xs font-medium text-ink transition hover:border-stage/50 hover:text-stage";
 
 type Field = {
   key: string;
@@ -114,7 +123,7 @@ export default function ConnectorCards({ projectId, sources, onChange }: Props) 
   }, []);
 
   if (error) return <ErrorBanner message={error} />;
-  if (!connectors) return <p className="text-sm text-zinc-500">Loading connectors...</p>;
+  if (!connectors) return <p className="text-sm text-ink-2">Loading connectors...</p>;
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -149,14 +158,15 @@ function ConnectorCard({
 
   return (
     <section
-      className={`rounded-2xl border p-5 ${
-        connector.configured ? "border-white/10 bg-zinc-900/60" : "border-white/5 bg-zinc-900/30"
+      className={`rounded-md border p-4 ${
+        connector.configured ? "border-line bg-panel" : "border-dashed border-line-strong bg-subtle/60"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-medium text-zinc-100">{connector.label}</h3>
-          <p className="mt-0.5 text-xs text-zinc-500">{DESCRIPTIONS[connector.type]}</p>
+          <p className="font-mono text-[11px] font-semibold tracking-wider text-stage uppercase">{connector.type}</p>
+          <h3 className="font-semibold text-ink">{connector.label}</h3>
+          <p className="mt-0.5 text-xs text-ink-2">{DESCRIPTIONS[connector.type]}</p>
         </div>
         {connector.configured ? (
           !adding && (
@@ -165,22 +175,22 @@ function ConnectorCard({
             </button>
           )
         ) : (
-          <span className="shrink-0 rounded-full bg-white/5 px-2 py-0.5 text-xs font-medium text-zinc-400 ring-1 ring-white/10">
+          <StatusDot tone="neutral" className="shrink-0">
             Not configured
-          </span>
+          </StatusDot>
         )}
       </div>
 
       {!connector.configured && (
-        <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+        <p className="mt-3 text-xs leading-relaxed text-ink-2">
           Add{" "}
           {connector.missing_env.map((name, i) => (
             <span key={name}>
               {i > 0 && ", "}
-              <code className="rounded bg-white/5 px-1 py-0.5 text-zinc-300">{name}</code>
+              <code className="rounded-sm border border-line bg-panel px-1 py-px font-mono text-ink">{name}</code>
             </span>
           ))}{" "}
-          to <code className="rounded bg-white/5 px-1 py-0.5 text-zinc-300">backend/.env</code> and restart the
+          to <code className="rounded-sm border border-line bg-panel px-1 py-px font-mono text-ink">backend/.env</code> and restart the
           backend.
         </p>
       )}
@@ -198,7 +208,7 @@ function ConnectorCard({
       )}
 
       {sources.length > 0 && (
-        <ul className="mt-4 divide-y divide-white/5 border-t border-white/5">
+        <ul className="mt-3 space-y-2">
           {sources.map((s) => (
             <SourceRow
               key={s.id}
@@ -249,7 +259,7 @@ function AddSourceForm({
   const missingRequired = fields.some((f) => f.required && !(values[f.key]?.length ?? 0));
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+    <form onSubmit={handleSubmit} className="mt-3 space-y-3 rounded-md border border-line bg-panel p-3 shadow-sm">
       <div>
         <Label htmlFor={`${connector.type}-name`}>Name</Label>
         <input
@@ -284,7 +294,7 @@ function AddSourceForm({
                 className={inputClass}
               />
             )}
-            {f.help && <p className="mt-1 text-xs text-zinc-500">{f.help}</p>}
+            {f.help && <p className="mt-1 text-xs text-ink-2">{f.help}</p>}
           </div>
         );
       })}
@@ -369,12 +379,21 @@ function SourceRow({
   // Set by the connector, e.g. Slack without files:read: "Add files:read to read voice notes"
   const state = (source.config?.state ?? {}) as { voice_notice?: unknown };
   const voiceNotice = typeof state.voice_notice === "string" ? state.voice_notice : "";
+  // One status for the card: green connected, amber paused or needs (re)connecting, red error
+  const [statusTone, statusText]: [BadgeTone, string] = source.needs_auth
+    ? ["warning", reconnect ? "needs reconnect" : "not connected"]
+    : source.auto_sync && source.auto_sync_paused
+      ? ["warning", "paused"]
+      : shownError
+        ? ["danger", "error"]
+        : ["success", "connected"];
 
   return (
-    <li className="py-3">
+    <li className="rounded-md border border-line bg-panel p-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-sm font-medium text-zinc-200">{source.display_name}</span>
-        <span className="text-xs text-zinc-500">
+        <span className="text-sm font-semibold text-ink">{source.display_name}</span>
+        <StatusDot tone={statusTone}>{statusText}</StatusDot>
+        <span className="w-full text-xs text-muted">
           {source.message_count} messages · last sync{" "}
           {source.last_synced_at ? (
             <time dateTime={source.last_synced_at} title={new Date(source.last_synced_at).toLocaleString()}>
@@ -385,27 +404,16 @@ function SourceRow({
           )}
           {autoRunning && source.next_sync_at && <> · next run {timeUntil(source.next_sync_at, now)}</>}
         </span>
-        <span className="ml-auto">
-          {source.needs_auth ? (
-            <button onClick={handleConnectGoogle} disabled={busy || !configured} className={smallPrimary}>
-              {busy ? "Opening Google..." : reconnect ? "Reconnect Google account" : "Connect Google account"}
-            </button>
-          ) : (
-            <button onClick={handleSync} disabled={syncing || !configured} className={smallPrimary}>
-              {syncing ? "Syncing..." : "Sync"}
-            </button>
-          )}
-        </span>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-2 text-xs text-ink-2">
         <label className="inline-flex items-center gap-1.5">
           <input
             type="checkbox"
             checked={source.auto_sync}
             disabled={saving}
             onChange={(e) => handleAutoSync({ enabled: e.target.checked })}
-            className="accent-indigo-500"
+            className="accent-stage"
           />
           Auto-sync
         </label>
@@ -415,7 +423,7 @@ function SourceRow({
             value={source.sync_interval_minutes}
             disabled={saving || !source.auto_sync}
             onChange={(e) => handleAutoSync({ interval_minutes: Number(e.target.value) as SyncInterval })}
-            className="rounded-md border border-white/10 bg-zinc-950/60 px-1.5 py-0.5 text-xs text-zinc-200 outline-none focus:border-indigo-400 disabled:opacity-50"
+            className="rounded-md border border-line-strong bg-panel px-1.5 py-0.5 text-xs text-ink outline-none focus:border-stage disabled:opacity-50"
           >
             {SYNC_INTERVALS.map((m) => (
               <option key={m} value={m}>
@@ -425,40 +433,51 @@ function SourceRow({
           </select>
         </label>
         {source.auto_sync && !source.auto_sync_available && (
-          <span className="text-amber-300">Auto-sync is turned off on this server.</span>
+          <span className="text-warn">Auto-sync is turned off on this server.</span>
         )}
+        <span className="ml-auto">
+          {source.needs_auth ? (
+            <button onClick={handleConnectGoogle} disabled={busy || !configured} className={smallPrimary}>
+              {busy ? "Opening Google..." : reconnect ? "Reconnect Google account" : "Connect Google account"}
+            </button>
+          ) : (
+            <button onClick={handleSync} disabled={syncing || !configured} className={smallPrimary}>
+              {syncing ? "Syncing..." : "Sync now"}
+            </button>
+          )}
+        </span>
       </div>
 
       {source.auto_sync && source.auto_sync_paused && (
-        <p className="mt-1.5 text-xs text-amber-300">
+        <p className="mt-1.5 text-xs text-warn">
           Paused after errors –{" "}
           <button
             onClick={handleSync}
             disabled={syncing || !configured}
-            className="font-medium underline underline-offset-2 hover:text-amber-200 disabled:opacity-60"
+            className="font-medium underline underline-offset-2 disabled:opacity-60"
           >
             {syncing ? "Retrying..." : "Retry"}
           </button>
         </p>
       )}
       {source.auto_sync && reconnect && (
-        <p className="mt-1.5 text-xs text-amber-300">
+        <p className="mt-1.5 text-xs text-warn">
           Auto-sync stopped: Google access expired. Reconnect the Google account to continue.
         </p>
       )}
       {result && (
-        <p className="mt-1.5 text-xs text-emerald-300">
+        <p className="mt-1.5 text-xs text-ok">
           {result.imported} new · {result.duplicates} already imported
           {result.voice_queued > 0 && ` · 🎤 ${result.voice_queued} voice notes to transcribe`}
         </p>
       )}
       {voiceNotice && (
-        <p className="mt-1.5 text-xs text-amber-300">
+        <p className="mt-1.5 text-xs text-warn">
           <span aria-hidden>🎤</span> {voiceNotice}
           {source.type === "slack" && " (Slack app → OAuth & Permissions → Bot Token Scopes, then reinstall the app)."}
         </p>
       )}
-      {shownError && <p className="mt-1.5 text-xs text-rose-300">{shownError}</p>}
+      {shownError && <p className="mt-1.5 text-xs text-danger">{shownError}</p>}
     </li>
   );
 }

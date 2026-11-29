@@ -10,6 +10,8 @@ const GUEST_PAGES = ["/login", "/register", "/verify-email", "/forgot-password"]
 const OPEN_PAGES = ["/reset-password"];
 // Pages under these prefixes are for people without an account, such as a client answering clarification questions
 const OPEN_PREFIXES = ["/clarify/"];
+// Where a logged-in user lands
+const HOME = "/home";
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -19,13 +21,18 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // "/" is the public landing page; logged-in users go to Home
+  if (pathname === "/") {
+    return loggedIn ? NextResponse.redirect(new URL(HOME, request.url)) : NextResponse.next();
+  }
+
   if (!loggedIn && !isGuestPage) {
     const url = new URL("/login", request.url);
-    if (pathname !== "/") url.searchParams.set("next", pathname + search);
+    url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }
   if (loggedIn && isGuestPage) {
-    return NextResponse.redirect(new URL("/projects", request.url));
+    return NextResponse.redirect(new URL(HOME, request.url));
   }
   return NextResponse.next();
 }

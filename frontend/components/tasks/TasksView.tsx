@@ -33,11 +33,11 @@ import JiraPushDialog from "./JiraPushDialog";
 import TaskRow, { type TaskActions } from "./TaskRow";
 import WorkloadSummary from "./WorkloadSummary";
 
-const BADGE = "whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1";
-const KIND_LABELS: Record<TaskGroup["kind"], { label: string; style: string }> = {
-  module: { label: "Module", style: "bg-teal-400/10 text-teal-300 ring-teal-400/30" },
-  cluster: { label: "Similar requirements", style: "bg-violet-400/10 text-violet-300 ring-violet-400/30" },
-  unmatched: { label: "Other", style: "bg-white/5 text-zinc-400 ring-white/10" },
+// Shown as a plain mono label beside the group name, not a badge
+const KIND_LABELS: Record<TaskGroup["kind"], string> = {
+  module: "Module",
+  cluster: "Similar requirements",
+  unmatched: "Other",
 };
 
 export default function TasksView({ projectId }: { projectId: string }) {
@@ -124,13 +124,13 @@ export default function TasksView({ projectId }: { projectId: string }) {
 
   if (result?.error) {
     return (
-      <div className="mt-6">
+      <div>
         <ErrorBanner message={`Could not load tasks: ${result.error}`} />
       </div>
     );
   }
   const board = result?.data;
-  if (!board) return <p className="mt-6 text-sm text-zinc-500">Loading…</p>;
+  if (!board) return <p className="text-sm text-ink-2">Loading…</p>;
 
   const busy = working !== null;
   const members = board.workload.map((w) => w.member);
@@ -139,7 +139,7 @@ export default function TasksView({ projectId }: { projectId: string }) {
   const filtered = Boolean(filters.member_id || filters.status || filters.module || filters.needs_review);
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void group()} disabled={busy} className={primaryButton}>
           {working === "group" ? "Grouping…" : "Group approved requirements"}
@@ -157,7 +157,7 @@ export default function TasksView({ projectId }: { projectId: string }) {
           Push to Jira…
         </button>
       </div>
-      <p className="-mt-3 text-xs text-zinc-500">
+      <p className="-mt-4 max-w-3xl text-xs text-ink-2">
         Suggestions come from matching task words to member skills and from current workload. They are only
         suggestions: a task is assigned when you accept one or pick someone. Tasks that need review are left out of
         &quot;Accept all&quot;.
@@ -169,7 +169,7 @@ export default function TasksView({ projectId }: { projectId: string }) {
 
       <WorkloadSummary workload={board.workload} projectId={projectId} />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel p-3">
         <select
           aria-label="Filter by member"
           value={filters.member_id}
@@ -209,29 +209,29 @@ export default function TasksView({ projectId }: { projectId: string }) {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-sm text-zinc-300">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
             checked={Boolean(filters.needs_review)}
             onChange={(e) => setFilters((f) => ({ ...f, needs_review: e.target.checked }))}
-            className="size-4 accent-indigo-500"
+            className="size-4 accent-stage"
           />
           Needs review
         </label>
       </div>
 
       {board.total_tasks === 0 ? (
-        <p className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">
+        <p className="rounded-md border border-dashed border-line-strong bg-panel px-4 py-3.5 text-sm text-ink-2">
           No tasks yet. Approve requirements on the{" "}
-          <Link href="/requirements" className="text-indigo-300 hover:underline">
+          <Link href="/requirements" className="font-medium text-stage hover:underline">
             Requirements
           </Link>{" "}
           page, then press &quot;Group approved requirements&quot;.
         </p>
       ) : board.groups.length === 0 && filtered ? (
-        <p className="text-sm text-zinc-500">Nothing matches these filters.</p>
+        <p className="text-sm text-ink-2">Nothing matches these filters.</p>
       ) : (
-        <ul className="space-y-5">
+        <ul className="space-y-8">
           {board.groups.map((g) => (
             <GroupCard
               key={g.id}
@@ -281,8 +281,8 @@ function GroupCard({
   }
 
   return (
-    <li className="rounded-xl border border-white/10 p-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <li>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-l-[3px] border-stage pl-3">
         {editing ? (
           <form onSubmit={(e) => void save(e)} className="flex items-center gap-2">
             <input
@@ -293,7 +293,7 @@ function GroupCard({
               onChange={(e) => setName(e.target.value)}
               className={`${inputClass} w-64 py-1`}
             />
-            <button type="submit" disabled={busy || !name.trim()} className="rounded px-2 py-1 text-xs text-emerald-300 hover:bg-emerald-500/10">
+            <button type="submit" disabled={busy || !name.trim()} className="rounded-md px-2 py-1 text-xs font-medium text-stage hover:bg-stage-tint">
               Save
             </button>
             <button
@@ -302,41 +302,41 @@ function GroupCard({
                 setName(g.name);
                 setEditing(false);
               }}
-              className="rounded px-2 py-1 text-xs text-zinc-400 hover:bg-white/5"
+              className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-subtle"
             >
               Cancel
             </button>
           </form>
         ) : (
           <>
-            <h2 className="text-base font-semibold text-zinc-100">{g.name}</h2>
+            <h2 className="text-lg font-semibold text-ink">{g.name}</h2>
             <button
               type="button"
               onClick={() => setEditing(true)}
               disabled={busy}
-              className="rounded px-1.5 py-0.5 text-xs text-sky-300 hover:bg-sky-500/10"
+              className="rounded-md px-1.5 py-0.5 text-xs font-medium text-stage hover:bg-stage-tint"
             >
               Rename
             </button>
           </>
         )}
-        <span className={`${BADGE} ${kind.style}`}>{kind.label}</span>
+        <span className="font-mono text-[11px] tracking-wider text-ink-2 uppercase">{kind}</span>
         {g.kind === "cluster" &&
           (g.origin === "user" ? (
-            <span className="text-xs text-zinc-500">Named by you</span>
+            <span className="text-xs text-ink-2">Named by you</span>
           ) : g.ai_model === "rule-based" ? (
             <ModelBadge model={g.ai_model} />
           ) : (
-            <span className="flex items-center gap-1 text-xs text-zinc-500">
+            <span className="flex items-center gap-1 text-xs text-ink-2">
               AI-named <ModelBadge model={g.ai_model} />
             </span>
           ))}
-        <span className="ml-auto text-xs text-zinc-500">
+        <span className="ml-auto font-mono text-xs text-ink-2">
           {g.tasks.length} task{g.tasks.length === 1 ? "" : "s"}
         </span>
       </div>
-      {g.reason && <p className="mt-1 text-xs text-zinc-400">{g.reason}</p>}
-      <ul className="mt-3 space-y-2">
+      {g.reason && <p className="mt-1 pl-[15px] text-sm text-muted">{g.reason}</p>}
+      <ul className="mt-3 divide-y divide-line rounded-md border border-line bg-panel">
         {g.tasks.map((t) => (
           <TaskRow key={t.id} task={t} members={members} groups={groups} busy={busy} actions={actions} />
         ))}

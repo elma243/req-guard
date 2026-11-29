@@ -56,7 +56,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
   return (
     <AuthShell>
       <h2 className="text-2xl font-semibold tracking-tight">Choose a new password</h2>
-      <p className="mt-1.5 text-sm text-zinc-400">This also signs you out everywhere else.</p>
+      <p className="mt-1.5 text-sm text-ink-2">This also signs you out everywhere else.</p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         <div>
@@ -91,7 +91,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         <FormError message={formError} />
         {badLink ? (
           <p className="text-center text-sm">
-            <Link href="/forgot-password" className="font-medium text-indigo-300 transition hover:text-indigo-200">
+            <Link href="/forgot-password" className="font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage">
               Ask for a new link
             </Link>
           </p>

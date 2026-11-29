@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Modal from "@/components/Modal";
-import { ErrorBanner, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import { ErrorBanner, IdTag, StatusDot, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { mergeRequirements, type Requirement, type RequirementDetail } from "@/lib/api";
-import { StatusBadge } from "./labels";
+import { REQUIREMENT_STATUS_TONE } from "./labels";
 
 const sentenceKey = (s: Requirement["sources"][number]) => `${s.message_id}|${s.source_sentence}`;
 
@@ -67,7 +67,7 @@ export default function MergeDialog({
 
   return (
     <Modal title={`Merge into ${target.code}`} onClose={() => !saving && onClose()} wide>
-      <p className="mt-1 text-sm text-zinc-400">
+      <p className="mt-1 text-sm text-ink-2">
         The ones you pick become merged and {target.code} keeps all their source messages. You can restore them later.
       </p>
       <input
@@ -79,25 +79,32 @@ export default function MergeDialog({
         onChange={(e) => setSearch(e.target.value)}
         className={`${inputClass} mt-4`}
       />
-      <ul className="mt-3 max-h-64 divide-y divide-white/5 overflow-y-auto rounded-lg border border-white/10">
+      <ul className="mt-3 max-h-64 divide-y divide-line overflow-y-auto rounded-md border border-line">
         {shown.map((r) => (
           <li key={r.id}>
-            <label className="flex cursor-pointer items-start gap-3 px-3 py-2 text-sm hover:bg-white/[0.03]">
-              <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} className="mt-0.5" />
-              <span className="font-mono text-xs leading-5 text-zinc-300">{r.code}</span>
-              <span className="min-w-0 flex-1 text-zinc-200">{r.current.statement}</span>
-              <StatusBadge status={r.status} />
+            <label className="flex cursor-pointer items-start gap-3 px-3 py-2 text-sm hover:bg-subtle">
+              <input
+                type="checkbox"
+                checked={picked.has(r.id)}
+                onChange={() => toggle(r.id)}
+                className="mt-0.5 accent-stage"
+              />
+              <IdTag>{r.code}</IdTag>
+              <span className="min-w-0 flex-1 text-ink">{r.current.statement}</span>
+              <StatusDot tone={REQUIREMENT_STATUS_TONE[r.status]} className="capitalize">
+                {r.status}
+              </StatusDot>
             </label>
           </li>
         ))}
         {shown.length === 0 && (
-          <li className="px-3 py-6 text-center text-sm text-zinc-500">
+          <li className="px-3 py-5 text-center text-sm text-ink-2">
             {candidates.length === 0 ? "There are no other requirements to merge." : "Nothing matches your search."}
           </li>
         )}
       </ul>
       {picked.size > 0 && (
-        <p className="mt-3 text-xs text-zinc-400">
+        <p className="mt-3 text-xs text-ink-2">
           {added.size === 0
             ? `${target.code} already has their source sentences.`
             : `${added.size} source sentence${added.size === 1 ? "" : "s"} will be added to ${target.code}.`}

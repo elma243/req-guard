@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { ShieldIcon } from "@/components/AuthShell";
+import { stageVars } from "@/lib/stages";
 import {
   ApiError,
   MAX_ANSWER_CHARS,
@@ -68,32 +69,36 @@ export default function ClarifyForm({ token }: { token: string }) {
   }
 
   return (
-    <main className="min-h-screen bg-zinc-950 px-4 py-6 text-zinc-100 sm:py-12">
+    // A page of its own for the client: no app navigation, the Refine stage blue
+    <main style={stageVars("refine")} className="paper min-h-screen px-4 py-6 text-ink sm:py-12">
       <div className="mx-auto w-full max-w-xl">
-        <header className="flex items-center gap-2 text-sm text-zinc-400">
-          <ShieldIcon size={18} />
-          <span>Questions from your project team</span>
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line pb-4">
+          <span className="flex items-center gap-2">
+            <ShieldIcon size={22} />
+            <span className="text-base font-semibold">ReqGuard</span>
+          </span>
+          <span className="text-sm text-ink-2">Questions from your project team</span>
         </header>
 
         {state.kind === "loading" && (
           <div className="mt-8 animate-pulse space-y-3" aria-label="Loading">
-            <div className="h-6 w-2/3 rounded bg-white/10" />
-            <div className="h-24 rounded-xl bg-white/5" />
-            <div className="h-24 rounded-xl bg-white/5" />
+            <div className="h-6 w-2/3 rounded-sm bg-subtle" />
+            <div className="h-24 rounded-md border border-line bg-panel" />
+            <div className="h-24 rounded-md border border-line bg-panel" />
           </div>
         )}
 
         {state.kind === "closed" && (
-          <section className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6">
+          <section className="mt-8 rounded-md border border-line bg-panel p-6">
             <h1 className="text-xl font-semibold">{state.title}</h1>
-            <p className="mt-2 text-zinc-300">{state.message}</p>
+            <p className="mt-2 text-ink-2">{state.message}</p>
           </section>
         )}
 
         {state.kind === "thanks" && (
-          <section className="mt-8 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-6" role="status">
-            <h1 className="text-xl font-semibold text-emerald-100">Thank you!</h1>
-            <p className="mt-2 text-emerald-50/90">
+          <section className="mt-8 rounded-md border border-ok/30 bg-ok-soft p-6" role="status">
+            <h1 className="text-xl font-semibold text-ok">Thank you!</h1>
+            <p className="mt-2 text-ink">
               Your {state.answered === 1 ? "answer was" : `${state.answered} answers were`} sent to the team. You can
               close this page.
             </p>
@@ -108,18 +113,28 @@ export default function ClarifyForm({ token }: { token: string }) {
               void submit(state.data);
             }}
           >
-            <h1 className="text-2xl font-semibold leading-snug">{state.data.project_name}</h1>
-            <p className="mt-2 text-sm text-zinc-400">
+            <h1 className="border-l-[3px] border-stage pl-3 text-2xl leading-snug font-semibold">
+              {state.data.project_name}
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-ink-2">
               The team has a few questions so they build exactly what you need. You can answer in English, বাংলা or
               Banglish, and skip any question you are not sure about. You can send your answers once.
             </p>
 
-            <ol className="mt-6 space-y-5">
+            <ol className="mt-6 space-y-4">
               {state.data.questions.map((q, index) => (
-                <li key={q.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <label htmlFor={`answer-${q.id}`} className="block text-base leading-relaxed text-zinc-100">
-                    <span className="mr-1 text-zinc-500">{index + 1}.</span>
-                    {q.text}
+                <li key={q.id} className="rounded-md border border-line bg-panel p-4">
+                  <label htmlFor={`answer-${q.id}`} className="flex gap-3 text-base leading-relaxed text-ink">
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-stage-tint font-mono text-xs font-semibold text-stage"
+                    >
+                      {index + 1}
+                    </span>
+                    <span>
+                      <span className="sr-only">{index + 1}. </span>
+                      {q.text}
+                    </span>
                   </label>
                   <textarea
                     id={`answer-${q.id}`}
@@ -128,14 +143,14 @@ export default function ClarifyForm({ token }: { token: string }) {
                     value={answers[q.id] ?? ""}
                     onChange={(e) => setAnswers((current) => ({ ...current, [q.id]: e.target.value }))}
                     placeholder="Your answer"
-                    className="mt-3 block w-full rounded-xl border border-white/10 bg-zinc-900 px-3 py-3 text-base text-zinc-100 placeholder:text-zinc-600 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
+                    className="mt-3 block w-full rounded-md border border-line-strong bg-panel px-3 py-2.5 text-base text-ink placeholder:text-muted focus:border-stage focus:ring-2 focus:ring-stage/15 focus:outline-none"
                   />
                 </li>
               ))}
             </ol>
 
             {error && (
-              <p role="alert" className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
+              <p role="alert" className="mt-4 rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-sm text-danger">
                 {error}
               </p>
             )}
@@ -143,11 +158,11 @@ export default function ClarifyForm({ token }: { token: string }) {
             <button
               type="submit"
               disabled={sending || filled === 0}
-              className="mt-6 w-full rounded-xl bg-indigo-500 px-4 py-3 text-base font-medium text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-6 w-full rounded-md bg-stage px-4 py-3 text-base font-medium text-on-accent transition hover:bg-stage-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {sending ? "Sending…" : filled === 0 ? "Send answers" : `Send ${filled} answer${filled === 1 ? "" : "s"}`}
             </button>
-            <p className="mt-3 text-center text-xs text-zinc-500">
+            <p className="mt-3 text-center text-xs text-ink-2">
               This link works until {new Date(state.data.expires_at).toLocaleDateString(undefined, { dateStyle: "medium" })}.
             </p>
           </form>

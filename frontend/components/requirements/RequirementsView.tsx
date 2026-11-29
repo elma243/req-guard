@@ -482,9 +482,9 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
 
   return (
     // Beside the open panel the list uses the free width instead of the usual page width
-    <div className={panelId === null ? "max-w-6xl" : "lg:pr-[27.5rem]"}>
+    <div className={`space-y-4 ${panelId === null ? "" : "lg:pr-[27.5rem]"}`}>
       {result?.error && (
-        <div className="mt-6 space-y-3">
+        <div className="space-y-3">
           <ErrorBanner message={`Could not load requirements: ${result.error}`} />
           <button type="button" onClick={retry} className={secondaryButton}>
             Try again
@@ -492,7 +492,7 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
         </div>
       )}
       {data?.some((r) => r.current.ai_model === RULE_BASED_MODEL) && (
-        <div className="mt-6">
+        <div>
           <NoticeBanner
             message={RULE_BASED_NOTICE}
             detail="Requirements marked “Rule-based” are the client's own sentences, found by cue words. Review them, or extract again when the AI is back."
@@ -501,7 +501,7 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
       )}
 
       {similarityIssue && (
-        <div className="mt-6">
+        <div>
           <NoticeBanner
             message={SIMILARITY_UNAVAILABLE}
             detail={`${similarityIssue} The other checks ran; duplicates, conflicts and change requests were not looked for.`}
@@ -511,13 +511,13 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
       {data && <ScopeGrowthChart requirements={data} />}
 
       {data && data.length > 0 && (
-        <div className="mt-6 space-y-3">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+        <div className="space-y-3 rounded-md border border-line bg-panel p-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
             <StatusChip label="All" count={unfiltered.length} on={statusFilter === "all"} onClick={() => setStatusFilter("all")} />
             {REQUIREMENT_STATUSES.map((s) => (
               <StatusChip key={s} label={s} count={counts[s] ?? 0} on={statusFilter === s} onClick={() => setStatusFilter(s)} />
             ))}
-            <span className="ml-auto flex items-center gap-2">
+            <span className="ml-auto flex flex-wrap items-center gap-1.5">
               <StatusChip
                 label="Has issues"
                 count={issueCount}
@@ -535,7 +535,7 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
               </button>
             </span>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             <input
               type="search"
               aria-label="Search requirements"
@@ -578,7 +578,7 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
       {data?.length === 0 && (
         <EmptyState title="No requirements yet">
           Import client messages, then click{" "}
-          <Link href="/messages" className="text-indigo-300 hover:text-indigo-200">
+          <Link href="/messages" className="font-medium text-stage hover:underline">
             Extract requirements
           </Link>{" "}
           on the Messages page.
@@ -589,15 +589,15 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
           <EmptyState title="All reviewed">Nothing is waiting for review.</EmptyState>
         ) : (
           <EmptyState title="No requirements match these filters">
-            <button type="button" onClick={clearFilters} className="text-indigo-300 hover:text-indigo-200">
+            <button type="button" onClick={clearFilters} className="font-medium text-stage hover:underline">
               Clear filters
             </button>
           </EmptyState>
         )
       )}
       {selectedRows.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-indigo-400/20 bg-indigo-500/10 px-4 py-2.5 text-sm">
-          <span className="mr-2 text-indigo-100 tabular-nums">{selectedRows.length} selected</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-stage/30 bg-stage-tint px-3 py-2 text-sm">
+          <span className="mr-2 font-mono font-medium text-stage tabular-nums">{selectedRows.length} selected</span>
           <button
             type="button"
             onClick={() => void reviewMany(selectedRows.map((r) => r.id), "accept")}
@@ -632,13 +632,13 @@ export default function RequirementsView({ projectId }: { projectId: string }) {
       )}
 
       {data && data.length > 0 && (
-        <p className="mt-4 text-sm text-zinc-500 tabular-nums">
+        <p className="text-sm text-ink-2 tabular-nums">
           Showing {visible.length} of {data.length} · {data.filter((r) => r.status === "suggested").length} waiting for
           review
         </p>
       )}
       {visible.length > 0 && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
+        <p className="-mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
           <span>
             <Kbd>J</Kbd> <Kbd>K</Kbd> next / previous
           </span>
@@ -822,20 +822,22 @@ function StatusChip({ label, count, on, onClick }: { label: string; count: numbe
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`rounded-full px-3 py-1 text-sm capitalize ring-1 transition ${
-        on ? "bg-indigo-500/20 text-indigo-200 ring-indigo-400/40" : "text-zinc-400 ring-white/10 hover:bg-white/5 hover:text-zinc-200"
+      className={`rounded-md border px-2.5 py-1 text-sm capitalize transition ${
+        on
+          ? "border-stage bg-stage-tint font-medium text-stage"
+          : "border-line bg-panel text-ink-2 hover:border-line-strong hover:text-ink"
       }`}
     >
-      {label} <span className="tabular-nums text-zinc-500">{count}</span>
+      {label} <span className={`font-mono text-xs tabular-nums ${on ? "text-stage" : "text-ink-2"}`}>{count}</span>
     </button>
   );
 }
 
 function EmptyState({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mt-6 rounded-2xl border border-dashed border-white/10 p-10 text-center">
-      <p className="text-sm font-medium text-zinc-200">{title}</p>
-      <p className="mt-1 text-sm text-zinc-500">{children}</p>
+    <div className="rounded-md border border-dashed border-line-strong bg-panel px-4 py-3.5">
+      <p className="text-sm font-medium text-ink">{title}</p>
+      <p className="mt-0.5 text-sm text-ink-2">{children}</p>
     </div>
   );
 }

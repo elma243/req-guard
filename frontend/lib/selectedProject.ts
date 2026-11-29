@@ -1,4 +1,4 @@
-// The project that Sources, Messages and later pages work on, chosen in the sidebar.
+// The project that Sources, Messages and later pages work on, chosen in the top bar.
 // Kept in localStorage (per browser, a convenience only); falls back to memory if storage is blocked.
 
 import { useSyncExternalStore } from "react";

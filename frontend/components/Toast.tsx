@@ -48,8 +48,8 @@ function ToastCard({ toast, onDone }: { toast: Toast; onDone: () => void }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className={`pointer-events-auto overflow-hidden rounded-xl border bg-zinc-900 text-sm shadow-xl ${
-        isError ? "border-rose-500/30 text-rose-200" : "border-white/10 text-zinc-100"
+      className={`pointer-events-auto overflow-hidden rounded-md border bg-panel text-sm shadow-lg ${
+        isError ? "border-danger/30 text-danger" : "border-line text-ink"
       }`}
     >
       <div className="flex items-center gap-3 px-4 py-3">
@@ -61,7 +61,7 @@ function ToastCard({ toast, onDone }: { toast: Toast; onDone: () => void }) {
               toast.onUndo?.();
               onDone();
             }}
-            className="shrink-0 rounded-md px-2 py-1 font-medium text-indigo-300 transition hover:bg-white/5 hover:text-indigo-200"
+            className="shrink-0 rounded-md px-2 py-1 font-medium text-accent transition hover:bg-subtle"
           >
             Undo
           </button>
@@ -70,14 +70,14 @@ function ToastCard({ toast, onDone }: { toast: Toast; onDone: () => void }) {
           type="button"
           aria-label="Dismiss"
           onClick={onDone}
-          className="shrink-0 rounded-md px-1.5 text-zinc-500 transition hover:text-zinc-300"
+          className="shrink-0 rounded-md px-1.5 text-muted transition hover:text-ink"
         >
           ×
         </button>
       </div>
       <div
         onAnimationEnd={onDone}
-        className={`h-0.5 origin-left ${isError ? "bg-rose-400/60" : "bg-indigo-400/70"}`}
+        className={`h-0.5 origin-left ${isError ? "bg-danger/50" : "bg-accent/50"}`}
         style={{
           animation: `toast-countdown ${DURATION_MS[toast.kind]}ms linear forwards`,
           animationPlayState: paused ? "paused" : "running",

@@ -90,10 +90,10 @@ export default function VerifyEmailForm({ initialEmail, justSent }: { initialEma
   return (
     <AuthShell>
       <h2 className="text-2xl font-semibold tracking-tight">Verify your email</h2>
-      <p className="mt-1.5 text-sm text-zinc-400">
+      <p className="mt-1.5 text-sm text-ink-2">
         {initialEmail ? (
           <>
-            Enter the 6-digit code we sent to <span className="wrap-break-word text-zinc-200">{initialEmail}</span>. It expires
+            Enter the 6-digit code we sent to <span className="wrap-break-word text-ink">{initialEmail}</span>. It expires
             in 10 minutes.
           </>
         ) : (
@@ -135,27 +135,27 @@ export default function VerifyEmailForm({ initialEmail, justSent }: { initialEma
 
         <FormError message={formError} />
         {notice && (
-          <p role="status" className="text-sm text-emerald-300">
+          <p role="status" className="text-sm text-ok">
             {notice}
           </p>
         )}
         <SubmitButton loading={loading} label="Verify email" loadingLabel="Verifying..." />
       </form>
 
-      <div className="mt-6 text-center text-sm text-zinc-500">
+      <div className="mt-6 text-center text-sm text-ink-2">
         Didn&apos;t get it?{" "}
         <button
           type="button"
           onClick={handleResend}
           disabled={cooldown > 0 || resending}
-          className="font-medium text-indigo-300 transition hover:text-indigo-200 disabled:cursor-not-allowed disabled:text-zinc-500"
+          className="font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage disabled:cursor-not-allowed disabled:text-muted disabled:no-underline"
         >
           {cooldown > 0 ? `Resend code in ${cooldown}s` : resending ? "Sending..." : "Resend code"}
         </button>
       </div>
 
-      <p className="mt-4 text-center text-sm text-zinc-500">
-        <Link href="/login" className="font-medium text-indigo-300 transition hover:text-indigo-200">
+      <p className="mt-4 text-center text-sm text-ink-2">
+        <Link href="/login" className="font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage">
           Back to sign in
         </Link>
       </p>

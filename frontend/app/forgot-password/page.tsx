@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
           {sentMessage}. The link works once and expires in 30 minutes.
         </SuccessPanel>
         <p className="mt-6 text-sm">
-          <Link href="/login" className="font-medium text-indigo-300 transition hover:text-indigo-200">
+          <Link href="/login" className="font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage">
             Back to sign in
           </Link>
         </p>
@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell>
       <h2 className="text-2xl font-semibold tracking-tight">Forgot your password?</h2>
-      <p className="mt-1.5 text-sm text-zinc-400">Enter your email and we will send you a link to reset it.</p>
+      <p className="mt-1.5 text-sm text-ink-2">Enter your email and we will send you a link to reset it.</p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         <AuthField
@@ -76,9 +76,9 @@ export default function ForgotPasswordPage() {
         <SubmitButton loading={loading} label="Send reset link" loadingLabel="Sending..." />
       </form>
 
-      <p className="mt-8 text-center text-sm text-zinc-500">
+      <p className="mt-8 text-center text-sm text-ink-2">
         Remembered it?{" "}
-        <Link href="/login" className="font-medium text-indigo-300 transition hover:text-indigo-200">
+        <Link href="/login" className="font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage">
           Sign in
         </Link>
       </p>

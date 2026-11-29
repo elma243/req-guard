@@ -73,3 +73,18 @@ class ProjectOut(BaseModel):
     owner_id: int
     created_at: datetime
     updated_at: datetime
+
+
+class ProjectSummary(BaseModel):
+    """Counts along the requirement lifecycle, for the lifecycle strip and the project cards."""
+
+    project_id: int
+    messages: int
+    # Not rejected and not merged
+    requirements: int
+    # With an approval in force (Requirement.approval)
+    approved: int
+    tasks: int
+    # Approved requirements with at least one live trace link (accepted, or explicit and not rejected)
+    traced: int
+    last_activity: datetime

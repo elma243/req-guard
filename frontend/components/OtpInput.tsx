@@ -81,8 +81,8 @@ export default function OtpInput({ value, onChange, hasError = false, disabled =
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
-          className={`h-14 w-full min-w-0 rounded-xl border bg-zinc-950/60 text-center text-xl font-semibold text-zinc-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/20 disabled:opacity-60 ${
-            hasError ? "border-rose-500/70" : "border-white/10"
+          className={`h-14 w-full min-w-0 rounded-md border bg-panel text-center font-mono text-xl font-semibold text-ink outline-none transition focus:border-stage focus:ring-2 focus:ring-stage/15 disabled:opacity-60 ${
+            hasError ? "border-danger" : "border-line-strong"
           }`}
         />
       ))}

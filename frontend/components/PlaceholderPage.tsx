@@ -1,5 +1,7 @@
 // Empty page used until the feature for this section is built.
 
+import { PageHeader } from "@/components/ui";
+
 type Props = {
   title: string;
   description: string;
@@ -8,13 +10,11 @@ type Props = {
 
 export default function PlaceholderPage({ title, description, step }: Props) {
   return (
-    <div>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-1.5 text-sm text-zinc-400">{description}</p>
-
-      <div className="mt-8 rounded-2xl border border-dashed border-white/10 p-10 text-center text-sm text-zinc-500">
+    <>
+      <PageHeader crumbs={["Project", "Trace", title]} title={title} description={description} />
+      <div className="rounded-md border border-dashed border-line-strong bg-panel p-10 text-center text-sm text-ink-2">
         Coming in Step {step}
       </div>
-    </div>
+    </>
   );
 }

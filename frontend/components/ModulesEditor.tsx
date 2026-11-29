@@ -20,8 +20,8 @@ export default function ModulesEditor({
 
   return (
     <fieldset>
-      <legend className="mb-1.5 block text-sm font-medium text-zinc-300">Modules</legend>
-      <p className="mb-2 text-xs text-zinc-500">
+      <legend className="mb-1.5 block text-sm font-medium text-ink">Modules</legend>
+      <p className="mb-2 text-xs text-ink-2">
         Requirements are matched to these by their words, so list the words clients use, in Bangla and Banglish too.
         After a change, click Validate on the Requirements page.
       </p>
@@ -52,7 +52,7 @@ export default function ModulesEditor({
               type="button"
               aria-label={`Remove module ${i + 1}`}
               onClick={() => onChange(modules.filter((_, row) => row !== i))}
-              className="rounded-md px-2 py-2 text-lg leading-none text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
+              className="rounded-md px-2 py-2 text-lg leading-none text-muted transition hover:bg-subtle hover:text-danger"
             >
               ×
             </button>

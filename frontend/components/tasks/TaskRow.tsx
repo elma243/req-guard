@@ -5,18 +5,18 @@
 // Nothing is assigned until the lead acts.
 
 import Link from "next/link";
-import { inputClass } from "@/components/ui";
+import { IdTag, QuoteBlock, StatusDot, inputClass, type BadgeTone } from "@/components/ui";
 import { TASK_STATUS_LABELS, type MemberRef, type Task, type TaskGroup, type TaskStatus } from "@/lib/api";
 
-const BADGE = "whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1";
-const smallButton = "rounded px-2 py-1 text-xs transition disabled:opacity-50";
+const smallButton = "rounded-md px-2 py-1 text-xs font-medium transition disabled:opacity-50";
 const selectClass = `${inputClass} w-auto py-1 text-xs`;
 
-const STATUS_STYLE: Record<TaskStatus, string> = {
-  suggested: "bg-white/5 text-zinc-400 ring-white/10",
-  assigned: "bg-sky-400/10 text-sky-300 ring-sky-400/30",
-  in_progress: "bg-amber-400/10 text-amber-300 ring-amber-400/30",
-  done: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/30",
+// Work in hand takes the Deliver stage colour; green only when done
+const STATUS_TONE: Record<TaskStatus, BadgeTone> = {
+  suggested: "neutral",
+  assigned: "stage",
+  in_progress: "stage",
+  done: "success",
 };
 
 export type TaskActions = {
@@ -47,60 +47,69 @@ export default function TaskRow({
   const others = groups.filter((g) => g.id !== t.group_id);
 
   return (
-    <li className="rounded-lg border border-white/10 px-3 py-2.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs text-zinc-400">{t.code}</span>
-        <span className="font-mono text-xs text-zinc-300">{t.requirement.code}</span>
-        <span className={`${BADGE} ${STATUS_STYLE[t.status]}`}>{TASK_STATUS_LABELS[t.status]}</span>
+    <li className="px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <IdTag>{t.code}</IdTag>
+        <span aria-hidden="true" className="text-xs text-ink-2">
+          →
+        </span>
+        <IdTag>{t.requirement.code}</IdTag>
+        <StatusDot tone={STATUS_TONE[t.status]}>{TASK_STATUS_LABELS[t.status]}</StatusDot>
         {t.needs_review && (
-          <span className={`${BADGE} bg-orange-400/10 text-orange-300 ring-orange-400/30`} title={t.needs_review_reason ?? ""}>
-            Needs review
+          <span title={t.needs_review_reason ?? ""}>
+            <StatusDot tone="warning" className="font-medium text-warn!">
+              Needs review
+            </StatusDot>
           </span>
         )}
-        {!t.requirement.approved && (
-          <span className={`${BADGE} bg-white/5 text-zinc-400 ring-white/10`}>Not approved</span>
-        )}
+        {!t.requirement.approved && <StatusDot tone="neutral">Not approved</StatusDot>}
         {t.jira_issue_key &&
           (t.jira_url ? (
-            <a href={t.jira_url} target="_blank" rel="noreferrer" className="text-xs text-indigo-300 hover:underline">
-              {t.jira_issue_key}
+            <a
+              href={t.jira_url}
+              target="_blank"
+              rel="noreferrer"
+              className="ml-auto hover:[&>span]:border-stage hover:[&>span]:text-stage"
+            >
+              <IdTag>{t.jira_issue_key}</IdTag>
             </a>
           ) : (
-            <span className="text-xs text-zinc-400">{t.jira_issue_key}</span>
+            <IdTag className="ml-auto">{t.jira_issue_key}</IdTag>
           ))}
       </div>
-      <p className="mt-1 text-sm text-zinc-200">{t.requirement.statement}</p>
-      <p className="mt-1 text-xs text-zinc-500">
+      <p className="mt-1.5 text-sm font-medium text-ink">{t.requirement.statement}</p>
+      <p className="mt-1 text-xs text-ink-2">
         Test cases: {t.test_cases.accepted} accepted / {t.test_cases.total}
-        {t.test_cases.codes.length > 0 && ` (${t.test_cases.codes.join(", ")})`} ·{" "}
-        <Link href={`/test-cases?requirement=${t.requirement.id}`} className="text-indigo-300 hover:underline">
+        {t.test_cases.codes.length > 0 && <span className="font-mono">{` (${t.test_cases.codes.join(", ")})`}</span>}{" "}
+        ·{" "}
+        <Link href={`/test-cases?requirement=${t.requirement.id}`} className="font-medium text-stage hover:underline">
           Open
         </Link>
       </p>
-      <p className="mt-1 text-xs text-zinc-500">
-        <span className="text-zinc-400">{t.group_origin === "user" ? "Placed by you: " : "Why here: "}</span>
+      <p className="mt-0.5 text-xs text-muted">
+        <span className="text-ink-2">{t.group_origin === "user" ? "Placed by you: " : "Why here: "}</span>
         {t.grouping_reason}
       </p>
 
       {t.needs_review && (
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-orange-200/90">
+        <p className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-warn/25 bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
           {t.needs_review_reason}. Check the task still fits the requirement.
           <button
             type="button"
             onClick={() => actions.reviewed(t)}
             disabled={busy}
-            className={`${smallButton} text-orange-200 hover:bg-orange-500/10`}
+            className={`${smallButton} ml-auto border border-warn/30 bg-panel text-warn hover:bg-warn-soft`}
           >
             Mark reviewed
           </button>
         </p>
       )}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-white/[0.02] px-2 py-2 text-xs">
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
         {t.assignee ? (
           <>
-            <span className="text-zinc-400">
-              Assigned to <span className="font-medium text-zinc-100">{t.assignee.name}</span>
+            <span className="text-ink-2">
+              Assigned to <span className="font-medium text-ink">{t.assignee.name}</span>
             </span>
             <select
               aria-label={`Status of ${t.code}`}
@@ -117,19 +126,16 @@ export default function TaskRow({
           </>
         ) : pending ? (
           <>
-            <span className="rounded-full bg-violet-400/10 px-2 py-0.5 text-violet-300 ring-1 ring-violet-400/30">
-              AI suggestion
-            </span>
-            <span className="text-zinc-300">
-              <span className="font-medium text-zinc-100">{s!.member!.name}</span> — {s!.reason}
-              {s!.alternative && <span className="text-zinc-500"> · next best: {s!.alternative.name}</span>}
-            </span>
-            <span className="ml-auto flex gap-1">
+            <QuoteBlock channel="AI suggestion" className="min-w-0 flex-1 basis-72 border-stage! bg-stage-tint/50!">
+              <span className="font-medium">{s!.member!.name}</span> — {s!.reason}
+              {s!.alternative && <span className="text-ink-2"> · next best: {s!.alternative.name}</span>}
+            </QuoteBlock>
+            <span className="flex gap-1">
               <button
                 type="button"
                 onClick={() => actions.accept(t)}
                 disabled={busy}
-                className={`${smallButton} text-emerald-300 hover:bg-emerald-500/10`}
+                className={`${smallButton} border border-ok/30 bg-panel text-ok hover:bg-ok-soft`}
               >
                 Accept
               </button>
@@ -137,7 +143,7 @@ export default function TaskRow({
                 type="button"
                 onClick={() => actions.reject(t)}
                 disabled={busy}
-                className={`${smallButton} text-rose-300 hover:bg-rose-500/10`}
+                className={`${smallButton} text-danger hover:bg-danger-soft`}
               >
                 Reject
               </button>
@@ -145,7 +151,7 @@ export default function TaskRow({
           </>
         ) : (
           <>
-            <span className="text-zinc-500">
+            <span className="text-muted">
               {s?.status === "rejected" && s.member
                 ? `Suggestion of ${s.member.name} rejected.`
                 : s?.reason || "No suggestion yet."}
@@ -154,7 +160,7 @@ export default function TaskRow({
               type="button"
               onClick={() => actions.suggest(t)}
               disabled={busy || members.length === 0}
-              className={`${smallButton} text-violet-300 hover:bg-violet-500/10`}
+              className={`${smallButton} text-stage hover:bg-stage-tint`}
             >
               Suggest
             </button>

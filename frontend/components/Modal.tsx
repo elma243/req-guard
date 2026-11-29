@@ -36,12 +36,12 @@ export default function Modal({
       onMouseDown={(e) => {
         if (e.target === ref.current) onClose(); // the backdrop counts as the dialog itself
       }}
-      className={`m-auto w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-zinc-900 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/60 ${
+      className={`m-auto w-[calc(100vw-2rem)] rounded-md border border-line bg-panel p-0 text-ink shadow-lg backdrop:bg-black/25 ${
         wide ? "max-w-2xl" : "max-w-lg"
       }`}
     >
-      <div className="p-6">
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+      <div className="p-5">
+        <h2 className="text-base font-semibold">{title}</h2>
         {children}
       </div>
     </dialog>

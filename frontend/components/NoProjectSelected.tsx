@@ -1,11 +1,11 @@
 import Link from "next/link";
 
-// Shown on project-scoped pages when no project is chosen in the sidebar.
+// Shown on project-scoped pages when no project is chosen in the project switcher of the top bar.
 export default function NoProjectSelected() {
   return (
-    <div className="mt-8 rounded-2xl border border-dashed border-white/10 p-10 text-center text-sm text-zinc-400">
-      Choose a project in the sidebar, or{" "}
-      <Link href="/projects" className="text-indigo-300 hover:text-indigo-200">
+    <div className="rounded-md border border-dashed border-line-strong bg-panel px-4 py-3.5 text-sm text-ink-2">
+      Choose a project in the project switcher at the top, or{" "}
+      <Link href="/projects" className="font-medium text-stage hover:underline">
         create one
       </Link>{" "}
       first.

@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Modal from "@/components/Modal";
-import { ErrorBanner, errorText, primaryButton, secondaryButton } from "@/components/ui";
+import { ErrorBanner, IdTag, errorText, primaryButton, secondaryButton } from "@/components/ui";
 import { pushTasksToJira, type JiraPushResult, type TaskBoard } from "@/lib/api";
 
 export default function JiraPushDialog({
@@ -52,38 +52,36 @@ export default function JiraPushDialog({
         {jira.missing_env.length > 0 ? (
           <ErrorBanner message={`Jira is not configured: set ${jira.missing_env.join(", ")} in backend/.env.`} />
         ) : !jira.project_key ? (
-          <p className="text-zinc-300">
+          <p className="text-ink">
             Set the Jira project for tasks on the{" "}
-            <Link href={`/projects/${projectId}`} className="text-indigo-300 hover:underline">
+            <Link href={`/projects/${projectId}`} className="font-medium text-stage hover:underline">
               project page
             </Link>{" "}
             first.
           </p>
         ) : candidates.length === 0 ? (
-          <p className="text-zinc-400">No assigned task is waiting to be pushed. Only assigned tasks are sent to Jira.</p>
+          <p className="text-ink-2">No assigned task is waiting to be pushed. Only assigned tasks are sent to Jira.</p>
         ) : (
           <>
-            <p className="text-zinc-300">
+            <p className="text-ink">
               Creates one <span className="font-medium">{jira.issue_type}</span> in Jira project{" "}
-              <span className="font-mono">{jira.project_key}</span> per chosen task, with the requirement, its accepted
+              <IdTag>{jira.project_key}</IdTag> per chosen task, with the requirement, its accepted
               criteria and test cases. The assignee is written in the description; set the Jira assignee there.
             </p>
-            <ul className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-white/10 p-2">
+            <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-md border border-line">
               {candidates.map((t) => (
                 <li key={t.id}>
-                  <label className="flex items-start gap-2 rounded px-1 py-1 hover:bg-white/5">
+                  <label className="flex items-start gap-2 px-3 py-2 hover:bg-subtle">
                     <input
                       type="checkbox"
                       checked={chosen.has(t.id)}
                       onChange={() => toggle(t.id)}
-                      className="mt-0.5 size-4 accent-indigo-500"
+                      className="mt-0.5 size-4 accent-stage"
                     />
                     <span className="min-w-0">
-                      <span className="font-mono text-xs text-zinc-400">
-                        {t.code} · {t.requirement.code}
-                      </span>{" "}
-                      <span className="text-zinc-200">{t.requirement.statement}</span>
-                      <span className="text-xs text-zinc-500"> — {t.assignee?.name}</span>
+                      <IdTag>{t.code}</IdTag> <IdTag>{t.requirement.code}</IdTag>{" "}
+                      <span className="text-ink">{t.requirement.statement}</span>
+                      <span className="text-xs text-ink-2"> — {t.assignee?.name}</span>
                     </span>
                   </label>
                 </li>

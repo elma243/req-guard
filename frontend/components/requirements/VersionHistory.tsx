@@ -2,6 +2,7 @@
 
 import type { RequirementVersion } from "@/lib/api";
 import { wordDiff } from "@/lib/wordDiff";
+import { Badge, IdTag, cardClass } from "@/components/ui";
 import { Confidence, ModelBadge, NFR_LABELS, formatTime, typeLabel } from "./labels";
 
 function category(version: RequirementVersion) {
@@ -38,18 +39,10 @@ function VersionEntry({ version: v, previous }: { version: RequirementVersion; p
   const textChanged = previous !== undefined && previous.statement !== v.statement;
 
   return (
-    <li className="rounded-lg border border-white/10 p-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-        <span className="font-mono text-zinc-200">v{v.version}</span>
-        <span
-          className={`rounded-full px-2 py-0.5 font-medium ring-1 ${
-            v.origin === "ai"
-              ? "bg-violet-400/10 text-violet-300 ring-violet-400/30"
-              : "bg-sky-400/10 text-sky-300 ring-sky-400/30"
-          }`}
-        >
-          {v.origin === "ai" ? "AI" : "User"}
-        </span>
+    <li className={`${cardClass} p-3`}>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
+        <IdTag>v{v.version}</IdTag>
+        <Badge tone={v.origin === "ai" ? "stage" : "neutral"}>{v.origin === "ai" ? "AI" : "User"}</Badge>
         {v.origin === "user" && <span>{v.created_by_name ?? "Deleted user"}</span>}
         {v.origin === "ai" && <ModelBadge model={v.ai_model} />}
         {v.origin === "ai" && (
@@ -57,23 +50,23 @@ function VersionEntry({ version: v, previous }: { version: RequirementVersion; p
             <Confidence value={v.confidence} />
           </span>
         )}
-        <span className="tabular-nums">{formatTime(v.created_at)}</span>
+        <span className="text-muted tabular-nums">{formatTime(v.created_at)}</span>
       </div>
 
-      {!previous && <p className="mt-2 text-sm text-zinc-300">{v.statement}</p>}
+      {!previous && <p className="mt-2 text-sm text-ink">{v.statement}</p>}
       {textChanged && (
-        <p className="mt-2 text-sm leading-relaxed text-zinc-300">
+        <p className="mt-2 text-sm leading-relaxed text-ink">
           {wordDiff(previous.statement, v.statement).map((part, index) => {
             if (part.kind === "added") {
               return (
-                <ins key={index} className="rounded-sm bg-emerald-400/15 text-emerald-200 no-underline">
+                <ins key={index} className="rounded-sm bg-ok-soft text-ok no-underline">
                   {part.text}
                 </ins>
               );
             }
             if (part.kind === "removed") {
               return (
-                <del key={index} className="rounded-sm bg-rose-400/15 text-rose-200">
+                <del key={index} className="rounded-sm bg-danger-soft text-danger">
                   {part.text}
                 </del>
               );
@@ -83,15 +76,15 @@ function VersionEntry({ version: v, previous }: { version: RequirementVersion; p
         </p>
       )}
       {changes.length > 0 && (
-        <ul className="mt-2 space-y-0.5 text-xs text-zinc-400">
+        <ul className="mt-2 space-y-0.5 text-xs text-ink-2">
           {changes.map((c) => (
             <li key={c.label}>
-              {c.label}: {c.from} → <span className="text-zinc-200">{c.to}</span>
+              {c.label}: {c.from} → <span className="font-medium text-ink">{c.to}</span>
             </li>
           ))}
         </ul>
       )}
-      {previous && !textChanged && changes.length === 0 && <p className="mt-2 text-xs text-zinc-500">No changes.</p>}
+      {previous && !textChanged && changes.length === 0 && <p className="mt-2 text-xs text-ink-2">No changes.</p>}
     </li>
   );
 }

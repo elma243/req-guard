@@ -6,7 +6,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ToastStack, useToasts } from "@/components/Toast";
-import { ErrorBanner, NoticeBanner, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import {
+  ErrorBanner,
+  NoticeBanner,
+  StatusDot,
+  errorText,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+} from "@/components/ui";
 import {
   COVERAGE_LABELS,
   COVERAGE_LEVELS,
@@ -21,7 +29,10 @@ import {
   type TraceRow as Row,
 } from "@/lib/api";
 import AddLinkDialog from "./AddLinkDialog";
-import { COVERAGE_STYLES } from "./LinkChip";
+import { COVERAGE_TONE } from "./LinkChip";
+
+// A summary counter: a small tile in the stage tint; the coverage tiles also filter the table
+const TILE = "flex min-w-36 flex-col items-start gap-0.5 rounded-md border bg-stage-tint px-3 py-2 text-left text-sm";
 import TraceRow, { type LinkActions } from "./TraceRow";
 
 export default function TraceabilityView({ projectId }: { projectId: string }) {
@@ -75,20 +86,20 @@ export default function TraceabilityView({ projectId }: { projectId: string }) {
 
   if (result?.error) {
     return (
-      <div className="mt-6">
+      <div>
         <ErrorBanner message={`Could not load the traceability matrix: ${result.error}`} />
       </div>
     );
   }
   const matrix = result?.data;
-  if (!matrix) return <p className="mt-6 text-sm text-zinc-500">Loading…</p>;
+  if (!matrix) return <p className="text-sm text-ink-2">Loading…</p>;
 
   const busy = working !== null;
   const analysed = Boolean(matrix.repo?.head_sha);
   const setCoverage = (coverage: Coverage | "") => setFilters((f) => ({ ...f, coverage }));
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="space-y-5">
       {!matrix.repo ? (
         <NoticeBanner message="No GitHub repository yet. Connect one on the project page or the Repository page, then press Analyze." />
       ) : !analysed ? (
@@ -101,22 +112,26 @@ export default function TraceabilityView({ projectId }: { projectId: string }) {
             key={level}
             type="button"
             onClick={() => setCoverage(filters.coverage === level ? "" : level)}
-            className={`rounded-xl px-3 py-2 text-left text-sm ring-1 ${COVERAGE_STYLES[level]} ${
-              filters.coverage === level ? "ring-2" : ""
+            className={`${TILE} transition ${
+              filters.coverage === level
+                ? "border-stage ring-1 ring-stage"
+                : "border-stage/15 hover:border-stage/50"
             }`}
             aria-pressed={filters.coverage === level}
           >
-            <span className="block text-lg font-semibold">{matrix.summary.counts[level]}</span>
-            {COVERAGE_LABELS[level]}
+            <span className="font-mono text-xl font-semibold text-ink">{matrix.summary.counts[level]}</span>
+            <StatusDot tone={COVERAGE_TONE[level]} className="text-ink!">
+              {COVERAGE_LABELS[level]}
+            </StatusDot>
           </button>
         ))}
-        <div className="rounded-xl px-3 py-2 text-sm text-violet-300 ring-1 ring-violet-400/30">
-          <span className="block text-lg font-semibold">{matrix.summary.pending}</span>
-          AI suggestions to review
+        <div className={`${TILE} border-dashed border-stage`}>
+          <span className="font-mono text-xl font-semibold text-stage">{matrix.summary.pending}</span>
+          <span className="text-xs font-medium text-stage">AI suggestions to review</span>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel p-3">
         <button type="button" onClick={() => void recover()} disabled={busy || !analysed} className={primaryButton}>
           {working === "recover" ? "Finding links…" : "Find links again"}
         </button>
@@ -159,17 +174,17 @@ export default function TraceabilityView({ projectId }: { projectId: string }) {
           <option value="implements">Has code links</option>
           <option value="verifies">Has test links</option>
         </select>
-        <label className="flex items-center gap-2 text-sm text-zinc-300">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
             checked={Boolean(filters.pending)}
             onChange={(e) => setFilters((f) => ({ ...f, pending: e.target.checked }))}
-            className="size-4 accent-indigo-500"
+            className="size-4 accent-stage"
           />
           AI suggestions to review
         </label>
       </div>
-      <p className="-mt-2 text-xs text-zinc-500">
+      <p className="-mt-2 max-w-4xl text-xs text-ink-2">
         Solid links count toward coverage: the requirement ID was found next to the code, or a person confirmed or
         added the link. Dashed links are AI suggestions from similar wording; they count once you confirm them.
         Rejected links are never suggested again. Coverage shows what is linked; it does not show the release is safe.
@@ -180,19 +195,19 @@ export default function TraceabilityView({ projectId }: { projectId: string }) {
       ))}
 
       {matrix.summary.total === 0 ? (
-        <p className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">
+        <p className="rounded-md border border-dashed border-line-strong bg-panel px-4 py-3.5 text-sm text-ink-2">
           No approved requirements yet. Approve requirements on the{" "}
-          <Link href="/requirements" className="text-indigo-300 hover:underline">
+          <Link href="/requirements" className="font-medium text-stage hover:underline">
             Requirements
           </Link>{" "}
           page; only approved requirements get trace links.
         </p>
       ) : matrix.rows.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nothing matches these filters.</p>
+        <p className="text-sm text-ink-2">Nothing matches these filters.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/10">
+        <div className="overflow-x-auto rounded-md border border-line bg-panel">
           <table className="w-full min-w-[56rem] text-left">
-            <thead className="border-b border-white/10 text-xs uppercase tracking-wide text-zinc-500">
+            <thead className="border-b border-line bg-subtle font-mono text-[11px] tracking-wider text-ink-2 uppercase">
               <tr>
                 <th className="px-3 py-2 font-medium">Requirement</th>
                 <th className="px-3 py-2 font-medium">Coverage</th>
@@ -201,7 +216,7 @@ export default function TraceabilityView({ projectId }: { projectId: string }) {
                 <th className="px-3 py-2" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-line">
               {matrix.rows.map((row) => (
                 <TraceRow key={row.requirement.id} row={row} busy={busy} actions={actions} />
               ))}

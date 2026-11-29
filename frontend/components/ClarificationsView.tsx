@@ -8,9 +8,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Modal from "@/components/Modal";
 import { ToastStack, useToasts } from "@/components/Toast";
-import { ErrorBanner, errorText, primaryButton, secondaryButton } from "@/components/ui";
+import { ErrorBanner, IdTag, StatusDot, errorText, primaryButton, secondaryButton, type BadgeTone } from "@/components/ui";
 import { CATEGORY_LABELS } from "@/components/requirements/ValidationFindings";
-import { formatTime } from "@/components/requirements/labels";
+import { QuestionStateDot, formatTime } from "@/components/requirements/labels";
 import {
   MAX_LINK_QUESTIONS,
   createLink,
@@ -24,17 +24,12 @@ import {
   type LinkState,
 } from "@/lib/api";
 
-const LINK_STYLE: Record<LinkState, string> = {
-  active: "text-sky-300 ring-sky-400/30",
-  answered: "text-emerald-300 ring-emerald-400/30",
-  expired: "text-zinc-400 ring-white/10",
-  revoked: "text-rose-300 ring-rose-400/30",
-};
-
-const STATE_STYLE: Record<ClarificationQuestion["state"], string> = {
-  draft: "text-zinc-400 ring-white/10",
-  shared: "text-sky-300 ring-sky-400/30",
-  answered: "text-emerald-300 ring-emerald-400/30",
+// An open link is "sent": waiting for the client
+const LINK_STATE: Record<LinkState, [BadgeTone, string]> = {
+  active: ["stage", "sent"],
+  answered: ["success", "answered"],
+  expired: ["neutral", "expired"],
+  revoked: ["danger", "revoked"],
 };
 
 type Data = { questions: ClarificationQuestion[]; links: ClarificationLink[] };
@@ -118,12 +113,12 @@ export default function ClarificationsView({ projectId }: { projectId: string })
       setReload((n) => n + 1);
     });
 
-  if (result?.error) return <div className="mt-6"><ErrorBanner message={`Could not load clarifications: ${result.error}`} /></div>;
-  if (!data) return <p className="mt-6 text-sm text-zinc-500">Loading…</p>;
+  if (result?.error) return <div><ErrorBanner message={`Could not load clarifications: ${result.error}`} /></div>;
+  if (!data) return <p className="text-sm text-ink-2">Loading…</p>;
 
   return (
-    <div className="mt-6 space-y-8">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel p-3">
         <button type="button" onClick={() => void suggestAll()} disabled={working !== null} className={secondaryButton}>
           {working === "generate" ? "Writing questions…" : "Suggest questions for all"}
         </button>
@@ -135,9 +130,9 @@ export default function ClarificationsView({ projectId }: { projectId: string })
         >
           {working === "link" ? "Creating…" : `Create link${chosen.length ? ` (${chosen.length})` : ""}`}
         </button>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-ink-2 sm:ml-2">
           Nothing is sent to the client automatically. Edit questions in the{" "}
-          <Link href="/requirements" className="text-indigo-300 hover:underline">
+          <Link href="/requirements" className="font-medium text-stage hover:underline">
             requirement panel
           </Link>
           .
@@ -145,34 +140,37 @@ export default function ClarificationsView({ projectId }: { projectId: string })
       </div>
 
       <section>
-        <h2 className="text-sm font-medium uppercase tracking-wider text-zinc-500">Questions</h2>
+        <h2 className="font-mono text-xs font-medium tracking-wider text-ink-2 uppercase">Questions</h2>
         {groups.length === 0 ? (
-          <p className="mt-3 rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">
+          <p className="mt-3 rounded-md border border-dashed border-line-strong bg-panel px-4 py-3.5 text-sm text-ink-2">
             No questions yet. Validate the requirements, then suggest questions for possibly vague, incomplete or
             conflicting ones.
           </p>
         ) : (
-          <ul className="mt-3 space-y-4">
+          <ul className="mt-3 space-y-3">
             {groups.map(([requirementId, group]) => (
-              <li key={requirementId} className="rounded-xl border border-white/10 p-4">
-                <p className="font-mono text-sm text-zinc-300">{group.code}</p>
-                <ul className="mt-2 space-y-2">
+              <li key={requirementId} className="rounded-md border border-line bg-panel">
+                <div className="flex items-center gap-2 border-b border-line bg-subtle/60 px-4 py-2">
+                  <IdTag className="bg-panel!">{group.code}</IdTag>
+                  <span className="font-mono text-xs text-ink-2">
+                    {group.questions.length} question{group.questions.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <ul className="divide-y divide-line">
                   {group.questions.map((q) => (
-                    <li key={q.id} className="flex items-start gap-3">
+                    <li key={q.id} className="flex items-start gap-3 px-4 py-2.5">
                       <input
                         type="checkbox"
                         aria-label={`Choose: ${q.text}`}
                         checked={selected.has(q.id)}
                         disabled={q.state === "answered"}
                         onChange={() => toggle(q.id)}
-                        className="mt-1 size-4 accent-indigo-500"
+                        className="mt-0.5 size-4 accent-stage"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm text-zinc-100">{q.text}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-                          <span className={`rounded-full px-2 py-0.5 capitalize ring-1 ${STATE_STYLE[q.state]}`}>
-                            {q.state}
-                          </span>
+                        <p className="text-sm text-ink">{q.text}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                          <QuestionStateDot state={q.state} />
                           <span>{q.origin === "user" ? "Yours" : q.status === "edited" ? "AI, edited" : "AI-suggested"}</span>
                           {q.finding_category && <span>· {CATEGORY_LABELS[q.finding_category]}</span>}
                         </p>
@@ -187,47 +185,47 @@ export default function ClarificationsView({ projectId }: { projectId: string })
       </section>
 
       <section>
-        <h2 className="text-sm font-medium uppercase tracking-wider text-zinc-500">Links</h2>
+        <h2 className="font-mono text-xs font-medium tracking-wider text-ink-2 uppercase">Links</h2>
         {data.links.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No links yet. Choose questions above and create a link.</p>
+          <p className="mt-3 text-sm text-ink-2">No links yet. Choose questions above and create a link.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
+          <div className="mt-3 overflow-x-auto rounded-md border border-line bg-panel">
             <table className="w-full text-left text-sm">
-              <thead className="bg-white/5 text-xs uppercase tracking-wider text-zinc-500">
+              <thead className="border-b border-line bg-subtle font-mono text-[11px] tracking-wider text-ink-2 uppercase">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Created</th>
-                  <th className="px-4 py-2 font-medium">Questions</th>
-                  <th className="px-4 py-2 font-medium">State</th>
-                  <th className="px-4 py-2 font-medium">Expires</th>
-                  <th className="px-4 py-2" />
+                  <th className="px-3 py-2 font-medium">Created</th>
+                  <th className="px-3 py-2 font-medium">Questions</th>
+                  <th className="px-3 py-2 font-medium">State</th>
+                  <th className="px-3 py-2 font-medium">Expires</th>
+                  <th className="px-3 py-2" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-line">
                 {data.links.map((link) => (
-                  <tr key={link.id}>
-                    <td className="px-4 py-2 tabular-nums text-zinc-300">{formatTime(link.created_at)}</td>
-                    <td className="px-4 py-2 text-zinc-300">
-                      {link.questions.length}{" "}
-                      <span className="text-xs text-zinc-500">
-                        ({[...new Set(link.questions.map((q) => q.requirement_code))].join(", ")})
+                  <tr key={link.id} className="hover:bg-subtle/50">
+                    <td className="px-3 py-2.5 font-mono text-xs text-ink-2 tabular-nums">{formatTime(link.created_at)}</td>
+                    <td className="px-3 py-2.5 text-ink">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono font-medium">{link.questions.length}</span>
+                        {[...new Set(link.questions.map((q) => q.requirement_code))].map((code) => (
+                          <IdTag key={code}>{code}</IdTag>
+                        ))}
                       </span>
                     </td>
-                    <td className="px-4 py-2">
-                      <span className={`rounded-full px-2 py-0.5 text-xs capitalize ring-1 ${LINK_STYLE[link.state]}`}>
-                        {link.state}
-                      </span>
+                    <td className="px-3 py-2.5">
+                      <StatusDot tone={LINK_STATE[link.state][0]}>{LINK_STATE[link.state][1]}</StatusDot>
                       {link.submitted_at && (
-                        <span className="ml-2 text-xs text-zinc-500">{formatTime(link.submitted_at)}</span>
+                        <span className="ml-2 font-mono text-xs text-muted">{formatTime(link.submitted_at)}</span>
                       )}
                     </td>
-                    <td className="px-4 py-2 tabular-nums text-zinc-400">{formatTime(link.expires_at)}</td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-3 py-2.5 font-mono text-xs text-muted tabular-nums">{formatTime(link.expires_at)}</td>
+                    <td className="px-3 py-2.5 text-right">
                       {link.state === "active" && (
                         <button
                           type="button"
                           onClick={() => void revoke(link)}
                           disabled={working !== null}
-                          className="rounded px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/10"
+                          className="rounded-md px-2 py-1 text-xs font-medium text-danger hover:bg-danger-soft"
                         >
                           Revoke
                         </button>
@@ -251,7 +249,7 @@ function CreatedLinkDialog({ link, onClose }: { link: CreatedLink; onClose: () =
   const [copied, setCopied] = useState(false);
   return (
     <Modal title="Link for the client" onClose={onClose}>
-      <p className="mt-3 text-sm text-zinc-300">
+      <p className="mt-3 text-sm text-ink-2">
         Copy this link now and share it with the client yourself. It is shown only once: just a fingerprint of it is
         stored. It works once and expires on {formatTime(link.expires_at)}.
       </p>
@@ -261,7 +259,7 @@ function CreatedLinkDialog({ link, onClose }: { link: CreatedLink; onClose: () =
           aria-label="Link"
           value={link.url}
           onFocus={(e) => e.currentTarget.select()}
-          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 font-mono text-xs text-zinc-200"
+          className="min-w-0 flex-1 rounded-md border border-line-strong bg-subtle px-3 py-2 font-mono text-xs text-ink outline-none focus:border-stage"
         />
         <button
           type="button"
@@ -276,7 +274,7 @@ function CreatedLinkDialog({ link, onClose }: { link: CreatedLink; onClose: () =
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <p className="mt-3 text-xs text-zinc-500">
+      <p className="mt-3 text-xs text-ink-2">
         {link.questions.length} question{link.questions.length === 1 ? "" : "s"}. Nothing was sent to the client.
       </p>
       <div className="mt-4 flex justify-end">

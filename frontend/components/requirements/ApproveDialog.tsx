@@ -27,7 +27,7 @@ export default function ApproveDialog({
           if (reason.trim()) onConfirm(reason.trim());
         }}
       >
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm leading-relaxed text-ink-2">
           {r.code} has {count} open High finding{count === 1 ? "" : "s"}, such as a possible conflict or a possibly
           missing value. Resolve or reject {count === 1 ? "it" : "them"} first, or give a reason to approve anyway. The
           reason is kept with the approval.

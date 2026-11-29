@@ -1,28 +1,337 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * ReqGuard theme: calm light engineering tool.
+ * New code uses the semantic tokens below (bg-canvas, bg-panel, border-line, text-ink, text-muted, bg-accent,
+ * text-ok / text-warn / text-danger ...). Never use `white` or `zinc-*` in new code: see the bridge section.
+ */
+@theme {
+  /* Surfaces and text */
+  --color-canvas: #fafaf8;
+  --color-panel: #ffffff;
+  --color-subtle: #f3f4f2;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-ink: #1a1a1a;
+  --color-ink-2: #4b5563;
+  --color-muted: #6b7280;
+
+  /* The one accent */
+  --color-accent: #1f4fd1;
+  --color-accent-hover: #1a43b3;
+  --color-accent-soft: #eef2fc;
+  --color-on-accent: #ffffff;
+
+  /* Status colours: only for meaning */
+  --color-ok: #22633c;
+  --color-ok-soft: #eaf3ec;
+  --color-warn: #7f540c;
+  --color-warn-soft: #fbf3e2;
+  --color-danger: #a82828;
+  --color-danger-soft: #fbecec;
+
+  /* Small radii only */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+  --radius-3xl: 6px;
+
+  /* Flat surfaces; floating layers (dialogs, toasts) get one soft shadow */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-md: 0 2px 8px rgb(0 0 0 / 0.06);
+  --shadow-lg: 0 4px 16px rgb(0 0 0 / 0.08);
+  --shadow-xl: 0 4px 16px rgb(0 0 0 / 0.08);
+  --shadow-2xl: 0 4px 16px rgb(0 0 0 / 0.08);
+
+  /*
+   * Bridge (temporary): pages and feature views were written for a dark theme with raw palette classes
+   * (bg-zinc-950, border-white/10, text-indigo-300, bg-violet-400/10 ...). Until they move to the semantic tokens,
+   * those palettes are remapped here so every page renders in the light theme:
+   * - zinc is inverted (950 = page background, 900 = panel, 100 = main text);
+   * - white is ink, so white/5 and white/10 become faint gray tints and thin gray borders;
+   * - cool hues (incl. all purples) become the accent blue; status hues become muted green / amber / red;
+   * - light shades (50–300) were text on dark, so they map to dark shades; 400–500 were fills.
+   */
+  --color-white: #1a1a1a;
+
+  --color-zinc-50: #111111;
+  --color-zinc-100: #1a1a1a;
+  --color-zinc-200: #262626;
+  --color-zinc-300: #3a3a3a;
+  --color-zinc-400: #555555;
+  --color-zinc-500: #6b6b6b;
+  --color-zinc-600: #8a8a8a;
+  --color-zinc-700: #d1d5db;
+  --color-zinc-800: #e5e7eb;
+  --color-zinc-900: #ffffff;
+  --color-zinc-950: #fafaf8;
+
+  --color-indigo-50: #13317f;
+  --color-indigo-100: #163a9e;
+  --color-indigo-200: #1a43b3;
+  --color-indigo-300: #1f4fd1;
+  --color-indigo-400: #1a43b3;
+  --color-indigo-500: #1f4fd1;
+  --color-indigo-600: #1a43b3;
+  --color-indigo-700: #163a9e;
+  --color-indigo-800: #13317f;
+  --color-indigo-900: #0f2766;
+  --color-indigo-950: #0a1a47;
+
+  --color-blue-50: var(--color-indigo-50);
+  --color-blue-100: var(--color-indigo-100);
+  --color-blue-200: var(--color-indigo-200);
+  --color-blue-300: var(--color-indigo-300);
+  --color-blue-400: var(--color-indigo-400);
+  --color-blue-500: var(--color-indigo-500);
+  --color-blue-600: var(--color-indigo-600);
+  --color-blue-700: var(--color-indigo-700);
+  --color-blue-800: var(--color-indigo-800);
+  --color-blue-900: var(--color-indigo-900);
+  --color-blue-950: var(--color-indigo-950);
+
+  --color-sky-50: var(--color-indigo-50);
+  --color-sky-100: var(--color-indigo-100);
+  --color-sky-200: var(--color-indigo-200);
+  --color-sky-300: var(--color-indigo-300);
+  --color-sky-400: var(--color-indigo-400);
+  --color-sky-500: var(--color-indigo-500);
+  --color-sky-600: var(--color-indigo-600);
+  --color-sky-700: var(--color-indigo-700);
+  --color-sky-800: var(--color-indigo-800);
+  --color-sky-900: var(--color-indigo-900);
+  --color-sky-950: var(--color-indigo-950);
+
+  --color-cyan-50: var(--color-indigo-50);
+  --color-cyan-100: var(--color-indigo-100);
+  --color-cyan-200: var(--color-indigo-200);
+  --color-cyan-300: var(--color-indigo-300);
+  --color-cyan-400: var(--color-indigo-400);
+  --color-cyan-500: var(--color-indigo-500);
+  --color-cyan-600: var(--color-indigo-600);
+  --color-cyan-700: var(--color-indigo-700);
+  --color-cyan-800: var(--color-indigo-800);
+  --color-cyan-900: var(--color-indigo-900);
+  --color-cyan-950: var(--color-indigo-950);
+
+  --color-violet-50: var(--color-indigo-50);
+  --color-violet-100: var(--color-indigo-100);
+  --color-violet-200: var(--color-indigo-200);
+  --color-violet-300: var(--color-indigo-300);
+  --color-violet-400: var(--color-indigo-400);
+  --color-violet-500: var(--color-indigo-500);
+  --color-violet-600: var(--color-indigo-600);
+  --color-violet-700: var(--color-indigo-700);
+  --color-violet-800: var(--color-indigo-800);
+  --color-violet-900: var(--color-indigo-900);
+  --color-violet-950: var(--color-indigo-950);
+
+  --color-purple-50: var(--color-indigo-50);
+  --color-purple-100: var(--color-indigo-100);
+  --color-purple-200: var(--color-indigo-200);
+  --color-purple-300: var(--color-indigo-300);
+  --color-purple-400: var(--color-indigo-400);
+  --color-purple-500: var(--color-indigo-500);
+  --color-purple-600: var(--color-indigo-600);
+  --color-purple-700: var(--color-indigo-700);
+  --color-purple-800: var(--color-indigo-800);
+  --color-purple-900: var(--color-indigo-900);
+  --color-purple-950: var(--color-indigo-950);
+
+  --color-fuchsia-50: var(--color-indigo-50);
+  --color-fuchsia-100: var(--color-indigo-100);
+  --color-fuchsia-200: var(--color-indigo-200);
+  --color-fuchsia-300: var(--color-indigo-300);
+  --color-fuchsia-400: var(--color-indigo-400);
+  --color-fuchsia-500: var(--color-indigo-500);
+  --color-fuchsia-600: var(--color-indigo-600);
+  --color-fuchsia-700: var(--color-indigo-700);
+  --color-fuchsia-800: var(--color-indigo-800);
+  --color-fuchsia-900: var(--color-indigo-900);
+  --color-fuchsia-950: var(--color-indigo-950);
+
+  --color-emerald-50: #123d25;
+  --color-emerald-100: #164a2d;
+  --color-emerald-200: #1b5634;
+  --color-emerald-300: #22633c;
+  --color-emerald-400: #2b7046;
+  --color-emerald-500: #2f7a4d;
+  --color-emerald-600: #276640;
+  --color-emerald-700: #1f5434;
+  --color-emerald-800: #184229;
+  --color-emerald-900: #11301e;
+  --color-emerald-950: #0a1e13;
+
+  --color-green-50: var(--color-emerald-50);
+  --color-green-100: var(--color-emerald-100);
+  --color-green-200: var(--color-emerald-200);
+  --color-green-300: var(--color-emerald-300);
+  --color-green-400: var(--color-emerald-400);
+  --color-green-500: var(--color-emerald-500);
+  --color-green-600: var(--color-emerald-600);
+  --color-green-700: var(--color-emerald-700);
+  --color-green-800: var(--color-emerald-800);
+  --color-green-900: var(--color-emerald-900);
+  --color-green-950: var(--color-emerald-950);
+
+  --color-teal-50: var(--color-emerald-50);
+  --color-teal-100: var(--color-emerald-100);
+  --color-teal-200: var(--color-emerald-200);
+  --color-teal-300: var(--color-emerald-300);
+  --color-teal-400: var(--color-emerald-400);
+  --color-teal-500: var(--color-emerald-500);
+  --color-teal-600: var(--color-emerald-600);
+  --color-teal-700: var(--color-emerald-700);
+  --color-teal-800: var(--color-emerald-800);
+  --color-teal-900: var(--color-emerald-900);
+  --color-teal-950: var(--color-emerald-950);
+
+  --color-lime-50: var(--color-emerald-50);
+  --color-lime-100: var(--color-emerald-100);
+  --color-lime-200: var(--color-emerald-200);
+  --color-lime-300: var(--color-emerald-300);
+  --color-lime-400: var(--color-emerald-400);
+  --color-lime-500: var(--color-emerald-500);
+  --color-lime-600: var(--color-emerald-600);
+  --color-lime-700: var(--color-emerald-700);
+  --color-lime-800: var(--color-emerald-800);
+  --color-lime-900: var(--color-emerald-900);
+  --color-lime-950: var(--color-emerald-950);
+
+  --color-amber-50: #4d3306;
+  --color-amber-100: #5c3d08;
+  --color-amber-200: #6b470a;
+  --color-amber-300: #7f540c;
+  --color-amber-400: #8f5f0f;
+  --color-amber-500: #a86f12;
+  --color-amber-600: #8f5f0f;
+  --color-amber-700: #744c0c;
+  --color-amber-800: #5c3d08;
+  --color-amber-900: #4d3306;
+  --color-amber-950: #2e1e03;
+
+  --color-yellow-50: var(--color-amber-50);
+  --color-yellow-100: var(--color-amber-100);
+  --color-yellow-200: var(--color-amber-200);
+  --color-yellow-300: var(--color-amber-300);
+  --color-yellow-400: var(--color-amber-400);
+  --color-yellow-500: var(--color-amber-500);
+  --color-yellow-600: var(--color-amber-600);
+  --color-yellow-700: var(--color-amber-700);
+  --color-yellow-800: var(--color-amber-800);
+  --color-yellow-900: var(--color-amber-900);
+  --color-yellow-950: var(--color-amber-950);
+
+  --color-orange-50: var(--color-amber-50);
+  --color-orange-100: var(--color-amber-100);
+  --color-orange-200: var(--color-amber-200);
+  --color-orange-300: var(--color-amber-300);
+  --color-orange-400: var(--color-amber-400);
+  --color-orange-500: var(--color-amber-500);
+  --color-orange-600: var(--color-amber-600);
+  --color-orange-700: var(--color-amber-700);
+  --color-orange-800: var(--color-amber-800);
+  --color-orange-900: var(--color-amber-900);
+  --color-orange-950: var(--color-amber-950);
+
+  --color-rose-50: #5a1515;
+  --color-rose-100: #6b1919;
+  --color-rose-200: #7d1d1d;
+  --color-rose-300: #962323;
+  --color-rose-400: #a82828;
+  --color-rose-500: #b42d2d;
+  --color-rose-600: #962323;
+  --color-rose-700: #7d1d1d;
+  --color-rose-800: #6b1919;
+  --color-rose-900: #5a1515;
+  --color-rose-950: #3a0d0d;
+
+  --color-red-50: var(--color-rose-50);
+  --color-red-100: var(--color-rose-100);
+  --color-red-200: var(--color-rose-200);
+  --color-red-300: var(--color-rose-300);
+  --color-red-400: var(--color-rose-400);
+  --color-red-500: var(--color-rose-500);
+  --color-red-600: var(--color-rose-600);
+  --color-red-700: var(--color-rose-700);
+  --color-red-800: var(--color-rose-800);
+  --color-red-900: var(--color-rose-900);
+  --color-red-950: var(--color-rose-950);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* Lifecycle stage colours: values come from lib/stages.ts (stageVars); outside a stage, the brand blue */
+  --color-stage: var(--stage-accent, var(--color-accent));
+  --color-stage-hover: var(--stage-accent-hover, var(--color-accent-hover));
+  --color-stage-tint: var(--stage-tint, var(--color-accent-soft));
+  --color-stage-wash: var(--stage-wash, var(--color-canvas));
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
+}
+
+/* Faint dot-grid "paper" on the stage wash, behind page content only (panels stay plain white) */
+.paper {
+  background-color: var(--stage-wash, var(--color-canvas));
+  background-image: radial-gradient(rgb(26 26 26 / 0.07) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/*
+ * Page header band: the stage tint across the full window width, ending in a 1px rule. A border-image outset
+ * paints past the content column without widening the page (no horizontal scroll).
+ */
+.stage-band {
+  border-image: linear-gradient(to bottom, var(--color-stage-tint) calc(100% - 1px), var(--color-line) 0) fill 0 //
+    0 100vmax;
+}
+
+/* Landing page: cards rise in one after another (set --rise-delay per card); none with reduced motion */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise-in {
+  animation: rise-in 0.55s ease-out both;
+  animation-delay: var(--rise-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in {
+    animation: none;
+  }
+}
+
+/*
+ * Bridge overrides (temporary, unlayered so they win over utilities):
+ * - white is remapped to ink above, but text-white is only used on solid accent buttons, so keep it white;
+ * - no pills: rounded-full becomes a small radius (dots up to 12px still render round).
+ */
+.text-white {
+  color: var(--color-on-accent);
+}
+
+.rounded-full {
+  border-radius: var(--radius-md);
 }
 
 /* The bar under a toast; its end closes the toast, so pausing the bar pauses the toast */

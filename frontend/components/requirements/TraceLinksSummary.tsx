@@ -39,21 +39,21 @@ export default function TraceLinksSummary({ projectId, detail: r }: { projectId:
   }
 
   if (!approved) {
-    return <p className="text-sm text-zinc-500">Approved requirements get links to code and tests.</p>;
+    return <p className="text-sm text-ink-2">Approved requirements get links to code and tests.</p>;
   }
-  if (result?.error) return <p className="text-sm text-rose-300">{result.error}</p>;
+  if (result?.error) return <p className="text-sm text-danger">{result.error}</p>;
   const row = result?.data;
-  if (!row) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!row) return <p className="text-sm text-ink-2">Loading…</p>;
 
   const links = [...row.implements, ...row.verifies];
   return (
     <div className="space-y-2">
       <p className="flex flex-wrap items-center gap-2 text-sm">
         <CoverageBadge coverage={row.coverage} />
-        <span className="text-xs text-zinc-400">{row.coverage_reason}</span>
+        <span className="text-xs text-ink-2">{row.coverage_reason}</span>
       </p>
       {links.length === 0 ? (
-        <p className="text-sm text-zinc-500">No links yet. Analyse the repository on the Repository page.</p>
+        <p className="text-sm text-ink-2">No links yet. Analyse the repository on the Repository page.</p>
       ) : (
         <ul className="flex flex-wrap gap-1.5">
           {links.map((link) => (
@@ -67,7 +67,7 @@ export default function TraceLinksSummary({ projectId, detail: r }: { projectId:
           ))}
         </ul>
       )}
-      <Link href="/traceability" className="text-sm text-indigo-300 hover:underline">
+      <Link href="/traceability" className="text-sm font-medium text-stage hover:underline">
         Open in Traceability
       </Link>
     </div>

@@ -133,7 +133,7 @@ export function TestCaseDialog({
         ))}
         <ErrorBanner message={error} />
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-ink-2">
             {test ? `Saved as version ${test.versions.length + 1}, written by you.` : "Saved as accepted, written by you."}
           </p>
           <div className="flex shrink-0 gap-2">

@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { errorText } from "@/components/ui";
+import { stageVars } from "@/lib/stages";
 import {
   messageAudioUrl,
   retranscribe,
@@ -23,8 +24,10 @@ function duration(seconds: number | null | undefined) {
 export function VoiceBadge({ voice }: { voice?: VoiceInfo | null }) {
   const length = duration(voice?.duration);
   return (
+    // Voice notes come in at the Collect stage: teal wherever the badge is shown
     <span
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-orange-400/10 px-2 py-0.5 text-xs font-medium text-orange-300 ring-1 ring-orange-400/30"
+      style={stageVars("collect")}
+      className="inline-flex items-center gap-1 rounded-sm border border-stage/25 bg-stage-tint px-1.5 py-px text-xs font-medium whitespace-nowrap text-stage"
       title={voice?.filename ?? "Voice note"}
     >
       <span aria-hidden>🎤</span> Voice{length && ` · ${length}`}
@@ -35,7 +38,12 @@ export function VoiceBadge({ voice }: { voice?: VoiceInfo | null }) {
 export function VoicePlayer({ projectId, messageId }: { projectId: string; messageId: number }) {
   // No captions track: the transcript is shown next to the player
   return (
-    <audio controls preload="metadata" src={messageAudioUrl(projectId, messageId)} className="mt-2 h-8 w-full max-w-xs" />
+    <audio
+      controls
+      preload="metadata"
+      src={messageAudioUrl(projectId, messageId)}
+      className="mt-2 h-8 w-full max-w-xs rounded-md border border-line bg-subtle"
+    />
   );
 }
 
@@ -50,7 +58,7 @@ const RETRANSCRIBE_LANGUAGES = [
 ] as const;
 
 const smallButton =
-  "rounded-md bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/10 disabled:opacity-50";
+  "rounded-md border border-line-strong bg-panel px-2 py-0.5 text-xs font-medium text-ink transition hover:border-stage/50 hover:text-stage disabled:opacity-50";
 
 type Props = {
   projectId: string;
@@ -78,7 +86,7 @@ function LanguageLabel({ voice }: { voice: VoiceInfo | null }) {
       : "";
   return (
     <span
-      className="text-xs text-zinc-500"
+      className="font-mono text-[11px] text-ink-2"
       title={voice.retry_reason ? `Transcribed again as Bangla: ${voice.retry_reason}` : undefined}
     >
       {voice.language}
@@ -133,21 +141,21 @@ export default function VoiceNote({ projectId, message, transcript, onRetried }:
 
       {status === "done" ? (
         message.text ? (
-          (transcript ?? <p className="whitespace-pre-line text-zinc-100">{message.text}</p>)
+          (transcript ?? <p className="leading-relaxed whitespace-pre-line text-ink">{message.text}</p>)
         ) : (
-          <p className="text-zinc-500 italic">No speech was recognised.</p>
+          <p className="text-ink-2 italic">No speech was recognised.</p>
         )
       ) : status && WAITING[status] ? (
-        <p className="text-zinc-400 italic">
+        <p className="text-ink-2 italic">
           {busy === "bn" || busy === "en" ? "Transcribing again..." : WAITING[status]}
           {message.transcript_error && (
-            <span className="block text-xs not-italic text-zinc-500">{message.transcript_error}</span>
+            <span className="block text-xs text-muted not-italic">{message.transcript_error}</span>
           )}
         </p>
       ) : (
         <div className="text-sm">
-          <p className="text-zinc-300">voice (not transcribed)</p>
-          {message.transcript_error && <p className="mt-0.5 text-xs text-amber-300/90">{message.transcript_error}</p>}
+          <p className="text-ink-2">voice (not transcribed)</p>
+          {message.transcript_error && <p className="mt-0.5 text-xs text-warn">{message.transcript_error}</p>}
           {status === "failed" && (
             <button type="button" onClick={retry} disabled={busy !== ""} className={`mt-1.5 ${smallButton}`}>
               {busy === "retry" ? "Retrying..." : "Retry"}
@@ -157,7 +165,7 @@ export default function VoiceNote({ projectId, message, transcript, onRetried }:
       )}
 
       {canTranscribeAgain && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
           <span>Re-transcribe as:</span>
           {RETRANSCRIBE_LANGUAGES.map((l) => (
             <button
@@ -177,8 +185,8 @@ export default function VoiceNote({ projectId, message, transcript, onRetried }:
           ))}
         </div>
       )}
-      {done && <p className="mt-1 text-xs text-emerald-300">{done}</p>}
-      {error && <p className="mt-1 text-xs text-rose-300">{error}</p>}
+      {done && <p className="mt-1 text-xs text-ok">{done}</p>}
+      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
 
       {message.has_audio && <VoicePlayer projectId={projectId} messageId={message.id} />}
     </div>

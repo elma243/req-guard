@@ -50,11 +50,11 @@ export default function LoginPage() {
   return (
     <AuthShell>
       <h2 className="text-2xl font-semibold tracking-tight">Welcome back</h2>
-      <p className="mt-1.5 text-sm text-zinc-400">Sign in to your ReqGuard workspace.</p>
+      <p className="mt-1.5 text-sm text-ink-2">Sign in to your ReqGuard workspace.</p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-zinc-300">
+          <label htmlFor="email" className="block text-sm font-medium text-ink">
             Email
           </label>
           <input
@@ -67,11 +67,11 @@ export default function LoginPage() {
             aria-invalid={!!errors.email}
             className={`mt-1.5 ${authInputClass(!!errors.email)}`}
           />
-          {errors.email && <p className="mt-1.5 text-xs text-rose-400">{errors.email}</p>}
+          {errors.email && <p className="mt-1.5 text-xs text-danger">{errors.email}</p>}
         </div>
 
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-zinc-300">
+          <label htmlFor="password" className="block text-sm font-medium text-ink">
             Password
           </label>
           <div className="relative mt-1.5">
@@ -88,25 +88,25 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
-              className="absolute inset-y-0 right-0 px-3.5 text-xs font-medium text-zinc-400 transition hover:text-zinc-100"
+              className="absolute inset-y-0 right-0 px-3.5 text-xs font-medium text-ink-2 transition hover:text-ink"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
           </div>
-          {errors.password && <p className="mt-1.5 text-xs text-rose-400">{errors.password}</p>}
+          {errors.password && <p className="mt-1.5 text-xs text-danger">{errors.password}</p>}
         </div>
 
         <div className="flex items-center justify-between">
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-zinc-400">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-2">
             <input
               type="checkbox"
               checked={remember}
               onChange={(e) => setRemember(e.target.checked)}
-              className="h-4 w-4 rounded accent-indigo-500"
+              className="h-4 w-4 rounded accent-stage"
             />
             Remember me
           </label>
-          <Link href="/forgot-password" className="text-sm font-medium text-indigo-300 transition hover:text-indigo-200">
+          <Link href="/forgot-password" className="text-sm font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage">
             Forgot password?
           </Link>
         </div>
@@ -115,7 +115,7 @@ export default function LoginPage() {
         {needsVerifying && (
           <Link
             href={`/verify-email?email=${encodeURIComponent(email.trim())}`}
-            className="block text-center text-sm font-medium text-indigo-300 transition hover:text-indigo-200"
+            className="block text-center text-sm font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage"
           >
             Enter your code or get a new one
           </Link>
@@ -123,9 +123,9 @@ export default function LoginPage() {
         <SubmitButton loading={loading} label="Sign in" loadingLabel="Signing in..." />
       </form>
 
-      <p className="mt-8 text-center text-sm text-zinc-500">
+      <p className="mt-8 text-center text-sm text-ink-2">
         Don&apos;t have an account?{" "}
-        <Link href="/register" className="font-medium text-indigo-300 transition hover:text-indigo-200">
+        <Link href="/register" className="font-medium text-stage underline decoration-stage/30 underline-offset-2 transition hover:decoration-stage">
           Create one
         </Link>
       </p>

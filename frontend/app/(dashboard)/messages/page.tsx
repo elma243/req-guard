@@ -4,9 +4,18 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import NoProjectSelected from "@/components/NoProjectSelected";
-import SourceBadge, { sourceLabel } from "@/components/SourceBadge";
+import { sourceLabel } from "@/components/SourceBadge";
 import VoiceNote from "@/components/VoiceNote";
-import { ErrorBanner, NoticeBanner, errorText, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import {
+  ErrorBanner,
+  IdTag,
+  NoticeBanner,
+  PageHeader,
+  errorText,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+} from "@/components/ui";
 import {
   MESSAGE_SOURCES,
   SIMILARITY_UNAVAILABLE,
@@ -27,14 +36,19 @@ const SEARCH_DELAY_MS = 350;
 const VOICE_REFRESH_MS = 5000;
 // Filters kept in the URL, so a filtered view can be reloaded or shared
 const FILTER_KEYS = ["source", "author", "q", "date_from", "date_to"] as const;
+// A channel that is an issue key (Jira: SCRUM-8) is shown as an ID tag
+const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 export default function MessagesPage() {
   return (
-    <div className="max-w-6xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Messages</h1>
-      <p className="mt-1.5 text-sm text-zinc-400">All imported client messages of the selected project.</p>
+    <div>
+      <PageHeader
+        crumbs={["Project", "Collect", "Messages"]}
+        title="Messages"
+        description="All imported client messages of the selected project."
+      />
       {/* useSearchParams needs a Suspense boundary */}
-      <Suspense fallback={<p className="mt-8 text-sm text-zinc-500">Loading...</p>}>
+      <Suspense fallback={<p className="text-sm text-ink-2">Loading...</p>}>
         <MessagesForSelectedProject />
       </Suspense>
     </div>
@@ -161,10 +175,14 @@ function MessagesView({ projectId }: { projectId: string }) {
   }
 
   return (
-    <>
+    <div className="space-y-4">
       <ExtractRequirements projectId={projectId} />
 
-      <div className="mt-6 grid gap-3 rounded-2xl border border-white/10 bg-zinc-900/60 p-4 sm:grid-cols-2 lg:grid-cols-[10rem_1fr_1fr_9.5rem_9.5rem_auto]">
+      <div
+        role="group"
+        aria-label="Filters"
+        className="grid gap-2 rounded-md border border-line bg-panel p-3 sm:grid-cols-2 lg:grid-cols-[10rem_1fr_1fr_9.5rem_9.5rem_auto]"
+      >
         <FilterField label="Source" htmlFor="f-source">
           <select
             id="f-source"
@@ -207,7 +225,7 @@ function MessagesView({ projectId }: { projectId: string }) {
             type="date"
             value={filters.date_from}
             onChange={(e) => updateUrl({ date_from: e.target.value })}
-            className={`${inputClass} [color-scheme:dark]`}
+            className={inputClass}
           />
         </FilterField>
         <FilterField label="To" htmlFor="f-to">
@@ -216,7 +234,7 @@ function MessagesView({ projectId }: { projectId: string }) {
             type="date"
             value={filters.date_to}
             onChange={(e) => updateUrl({ date_to: e.target.value })}
-            className={`${inputClass} [color-scheme:dark]`}
+            className={inputClass}
           />
         </FilterField>
         <div className="flex items-end">
@@ -227,43 +245,43 @@ function MessagesView({ projectId }: { projectId: string }) {
       </div>
 
       {(result?.error || deleteError) && (
-        <div className="mt-4">
+        <div>
           <ErrorBanner message={deleteError || result?.error || ""} />
         </div>
       )}
 
       <div
-        className={`mt-6 overflow-x-auto rounded-2xl border border-white/10 transition-opacity ${loading && data ? "opacity-60" : ""}`}
+        className={`overflow-x-auto rounded-md border border-line bg-panel transition-opacity ${loading && data ? "opacity-60" : ""}`}
       >
         <table className="w-full text-left text-sm">
-          <thead className="bg-zinc-900/80 text-xs uppercase tracking-wider text-zinc-500">
+          <thead className="border-b border-line bg-subtle font-mono text-[11px] tracking-wider text-ink-2 uppercase">
             <tr>
-              <th className="w-44 px-4 py-3 font-medium">Time</th>
-              <th className="w-40 px-4 py-3 font-medium">Source</th>
-              <th className="w-40 px-4 py-3 font-medium">Author</th>
-              <th className="px-4 py-3 font-medium">Text</th>
-              <th className="w-12 px-2 py-3">
+              <th className="w-44 px-3 py-2 font-medium">Time</th>
+              <th className="w-40 px-3 py-2 font-medium">Source</th>
+              <th className="w-40 px-3 py-2 font-medium">Author</th>
+              <th className="px-3 py-2 font-medium">Text</th>
+              <th className="w-12 px-2 py-2">
                 <span className="sr-only">Delete</span>
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-line">
             {!data && loading && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
+                <td colSpan={5} className="px-4 py-8 text-center text-ink-2">
                   Loading messages...
                 </td>
               </tr>
             )}
             {data?.items.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-zinc-500">
+                <td colSpan={5} className="px-4 py-8 text-center text-ink-2">
                   {hasFilters ? (
                     "No messages match these filters."
                   ) : (
                     <>
                       No messages yet.{" "}
-                      <Link href="/sources" className="text-indigo-300 hover:text-indigo-200">
+                      <Link href="/sources" className="font-medium text-stage hover:underline">
                         Upload chat exports or files
                       </Link>{" "}
                       on the Sources page.
@@ -275,20 +293,27 @@ function MessagesView({ projectId }: { projectId: string }) {
             {data?.items.map((m) => {
               const open = expanded.has(m.id);
               return (
-                <tr key={m.id} className="align-top">
-                  <td className="whitespace-nowrap px-4 py-3 text-zinc-400 tabular-nums">
+                <tr key={m.id} className="align-top hover:bg-subtle/50">
+                  <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap text-muted tabular-nums">
                     {new Date(m.sent_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                   </td>
-                  <td className="px-4 py-3">
-                    <SourceBadge source={m.source} />
-                    {m.channel && (
-                      <p className="mt-1 max-w-[9rem] truncate text-xs text-zinc-500" title={m.channel}>
-                        {m.channel}
-                      </p>
-                    )}
+                  <td className="px-3 py-2.5">
+                    <span className="font-mono text-[11px] font-semibold tracking-wider text-stage uppercase">
+                      {sourceLabel(m.source)}
+                    </span>
+                    {m.channel &&
+                      (ISSUE_KEY.test(m.channel) ? (
+                        <div className="mt-1">
+                          <IdTag>{m.channel}</IdTag>
+                        </div>
+                      ) : (
+                        <p className="mt-0.5 max-w-[9rem] truncate text-xs text-ink-2" title={m.channel}>
+                          {m.channel}
+                        </p>
+                      ))}
                   </td>
-                  <td className="px-4 py-3 text-zinc-200">{m.author || <span className="text-zinc-600">—</span>}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2.5 text-ink-2">{m.author || <span className="text-muted">—</span>}</td>
+                  <td className="px-3 py-2.5">
                     {m.kind === "voice" ? (
                       <VoiceNote
                         projectId={projectId}
@@ -300,14 +325,14 @@ function MessagesView({ projectId }: { projectId: string }) {
                       <ExpandableText text={m.text} open={open} onToggle={() => toggle(m.id)} />
                     )}
                   </td>
-                  <td className="px-2 py-3 text-right">
+                  <td className="px-2 py-2 text-right">
                     <button
                       type="button"
                       onClick={() => handleDelete(m)}
                       disabled={deletingId !== null}
                       title="Delete message"
                       aria-label="Delete message"
-                      className="rounded-md p-1.5 text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
+                      className="rounded-md p-1.5 text-muted transition hover:bg-danger-soft hover:text-danger disabled:opacity-40"
                     >
                       <TrashIcon />
                     </button>
@@ -327,7 +352,7 @@ function MessagesView({ projectId }: { projectId: string }) {
           onPage={(page) => updateUrl({ page })}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -337,7 +362,7 @@ function ExpandableText({ text, open, onToggle }: { text: string; open: boolean;
       type="button"
       onClick={onToggle}
       title={open ? "Click to collapse" : "Click to show all"}
-      className={`w-full cursor-pointer whitespace-pre-line text-left text-zinc-100 ${open ? "" : "line-clamp-3"}`}
+      className={`w-full cursor-pointer text-left leading-relaxed whitespace-pre-line text-ink ${open ? "" : "line-clamp-3"}`}
     >
       {text}
     </button>
@@ -378,22 +403,22 @@ function ExtractRequirements({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="mt-6 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
+    <div className="rounded-md border border-line border-l-[3px] border-l-stage bg-panel p-3">
       <div className="flex flex-wrap items-center gap-4">
         <button onClick={run} disabled={running} className={primaryButton}>
           {running ? "Extracting..." : "Extract requirements"}
         </button>
-        <label className="flex items-center gap-2 text-sm text-zinc-400">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
             checked={includeProcessed}
             onChange={(e) => setIncludeProcessed(e.target.checked)}
             disabled={running}
-            className="accent-indigo-500"
+            className="accent-stage"
           />
           Include already processed messages
         </label>
-        <p className="text-xs text-zinc-500 lg:ml-auto">
+        <p className="text-xs text-ink-2 lg:ml-auto">
           {running
             ? "The AI is reading the messages. This can take a minute..."
             : "The AI reads new messages and suggests requirements for you to review."}
@@ -414,7 +439,7 @@ function ExtractRequirements({ projectId }: { projectId: string }) {
               detail={`${result.similarity_unavailable_reason} Duplicates, conflicts and change requests were not looked for.`}
             />
           )}
-          <p className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200">
+          <p className="rounded-md border border-ok/25 bg-ok-soft px-3 py-2 text-sm text-ok">
             {result.messages_processed === 0 ? (
               "No new messages to read. Tick “Include already processed messages” to read them again."
             ) : (
@@ -424,7 +449,7 @@ function ExtractRequirements({ projectId }: { projectId: string }) {
                 found {plural(result.requirements_created, "new requirement")}.
                 {result.messages_remaining > 0 &&
                   ` ${plural(result.messages_remaining, "message")} still waiting: click Extract again.`}{" "}
-                <Link href="/requirements" className="font-medium text-emerald-100 underline-offset-2 hover:underline">
+                <Link href="/requirements" className="font-semibold text-ok underline-offset-2 hover:underline">
                   View requirements →
                 </Link>
               </>
@@ -439,7 +464,7 @@ function ExtractRequirements({ projectId }: { projectId: string }) {
 function FilterField({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-1 block text-xs font-medium text-zinc-400">
+      <label htmlFor={htmlFor} className="mb-1 block font-mono text-[11px] font-medium tracking-wider text-ink-2 uppercase">
         {label}
       </label>
       {children}
@@ -454,15 +479,15 @@ function Pagination(props: { page: number; pageSize: number; total: number; onPa
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="mt-4 flex items-center justify-between text-sm text-zinc-400">
-      <p className="tabular-nums">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2">
+      <p className="font-mono text-xs tabular-nums">
         {first <= total ? `${first}–${last}` : "0"} of {total}
       </p>
       <div className="flex items-center gap-2">
         <button onClick={() => onPage(page - 1)} disabled={page <= 1} className={`${secondaryButton} disabled:opacity-40`}>
           ← Previous
         </button>
-        <span className="px-2 tabular-nums">
+        <span className="px-2 font-mono text-xs tabular-nums">
           Page {page} of {lastPage}
         </span>
         <button
