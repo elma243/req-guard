@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.speech import start_worker
 from app.api import (
+    analysis,
     auth,
     clarifications,
     messages,
@@ -71,6 +72,7 @@ app.include_router(test_cases.router)
 app.include_router(tasks.router)
 app.include_router(repos.router)
 app.include_router(trace.router)
+app.include_router(analysis.router)
 
 
 @app.get("/health")

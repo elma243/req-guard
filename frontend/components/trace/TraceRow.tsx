@@ -4,6 +4,7 @@
 // A requirement with no counted test link gets an amber background, so test gaps stand out.
 
 import Link from "next/link";
+import DriftIndicator from "@/components/analysis/DriftIndicator";
 import { IdTag } from "@/components/ui";
 import type { TraceLink, TraceRow as Row } from "@/lib/api";
 import LinkChip, { CoverageBadge } from "./LinkChip";
@@ -42,6 +43,7 @@ export default function TraceRow({ row, busy, actions }: { row: Row; busy: boole
             <IdTag>{row.requirement.code}</IdTag>
           </Link>
           {row.requirement.module_name && <span className="text-xs text-ink-2">{row.requirement.module_name}</span>}
+          <DriftIndicator drift={row.drift} />
         </div>
         <p className="mt-1 text-sm font-medium text-ink">{row.requirement.statement}</p>
       </td>

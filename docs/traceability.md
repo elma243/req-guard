@@ -2,7 +2,7 @@
 
 How a project's GitHub repository is analysed, how approved requirements are linked to code and tests, and how
 coverage is worked out. Plan: [plans/step-10-plan.md](plans/step-10-plan.md). Drift detection between two commits
-is Step 11.
+is Step 11: see [analysis.md](analysis.md).
 
 ## Flow
 

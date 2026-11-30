@@ -46,6 +46,12 @@ JSON_COLUMNS = {
     ("repo_files", "symbols"),
     ("repo_files", "mentions"),
     ("repo_commits", "files"),
+    ("repo_files", "imports"),
+    ("repositories", "rule_settings"),
+    ("analysis_runs", "impact"),
+    ("analysis_runs", "summary"),
+    ("analysis_findings", "evidence"),
+    ("analysis_findings", "risk_rules"),
 }
 
 
@@ -527,6 +533,78 @@ def test_trace_tables_have_row_level_security(pg):
         {"names": list(TRACE_TABLES)},
     ).all()
     assert dict(rows) == {name: True for name in TRACE_TABLES}
+
+
+ANALYSIS_TABLES = ("analysis_runs", "analysis_findings")
+
+
+def test_analysis_tables_have_row_level_security(pg):
+    rows = pg.execute(
+        text("SELECT relname, relrowsecurity FROM pg_class WHERE relname = ANY(:names)"),
+        {"names": list(ANALYSIS_TABLES)},
+    ).all()
+    assert dict(rows) == {name: True for name in ANALYSIS_TABLES}
+
+
+def test_drift_flow_on_postgresql(pg, client, make_user, fake_models):
+    """Analyse, push a code change, get code drift findings, dismiss one, run again: the decision is kept."""
+    import respx
+    from sqlalchemy import update
+
+    from app.models import RequirementApproval
+    from tests.case_helpers import seed_approved
+    from tests.repo_fixture import REPO_DIR
+    from tests.trace_helpers import RESET, SALES, SIGN_IN, T0, FakeGitHub, embed_by_topic
+
+    _, headers = make_user()
+    project = client.post("/projects", json={"name": "PG drift"}, headers=headers).json()
+    base = f"/projects/{project['id']}"
+    app.dependency_overrides[get_optional_llm_client] = lambda: None
+    embed_by_topic(fake_models)
+
+    def session_factory():
+        return nullcontext(pg)
+
+    owner = (headers, base, project["id"])
+    rids = [seed_approved(client, owner, session_factory, s) for s in (SIGN_IN, RESET, SALES)]
+    # Approved before the fake commits, so a later code change counts as "after approval"
+    pg.execute(
+        update(RequirementApproval)
+        .where(RequirementApproval.requirement_id.in_(rids))
+        .values(approved_at=T0 - timedelta(days=1))
+    )
+    pg.flush()
+
+    auth = (REPO_DIR / "app" / "auth.py").read_text(encoding="utf-8")
+    with respx.mock(assert_all_called=False) as router:
+        github = FakeGitHub(router)
+        assert client.put(f"{base}/repo", json={"repository": "acme/shop"}, headers=headers).status_code == 200
+        first = client.post(f"{base}/repo/analyze", headers=headers)
+        assert first.status_code == 200, first.text
+        github.push("Tidy up login", ["app/auth.py"], extra={"app/auth.py": auth.replace("email and password", "email")})
+        second = client.post(f"{base}/repo/analyze", headers=headers)
+        assert second.status_code == 200, second.text
+        assert second.json()["drift_open"] == 2
+
+    run = client.get(f"{base}/analysis", headers=headers).json()["run"]
+    drift = {f["evidence"]["requirement"]["code"]: f for f in run["findings"] if f["rule"] == "code_drift"}
+    assert set(drift) == {"REQ-001", "REQ-002"}
+    assert drift["REQ-001"]["severity"] == "medium"
+    assert [a["path"] for a in run["impact"]["affected"]] == ["tests/test_auth.py"]
+
+    dismissed = client.post(
+        f"{base}/analysis/findings/{drift['REQ-001']['id']}/dismiss", json={"note": "Refactor only"}, headers=headers
+    )
+    assert dismissed.status_code == 200 and dismissed.json()["status"] == "dismissed"
+
+    again = client.post(f"{base}/analysis/run", json={}, headers=headers)
+    assert again.status_code == 200, again.text
+    assert again.json()["id"] == run["id"]
+    statuses = {f["evidence"]["requirement"]["code"]: f["status"] for f in again.json()["findings"]}
+    assert statuses == {"REQ-001": "dismissed", "REQ-002": "open"}
+
+    rows = {r["requirement"]["code"]: r for r in client.get(f"{base}/trace", headers=headers).json()["rows"]}
+    assert rows["REQ-001"]["drift"] is None and rows["REQ-002"]["drift"]["severity"] == "medium"
 
 
 def test_trace_flow_on_postgresql(pg, client, make_user, fake_models):

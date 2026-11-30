@@ -6,9 +6,15 @@ path, so the file tree is complete. Pure functions: no database, no network.
 
 Tests follow pytest's naming: a test file is test_*.py, *_test.py or a file under a tests/ folder; a test is a
 function named test* at module level, or a method named test* in a class named Test*.
+
+Step 11 (change impact) adds, per file, a `content_hash` (sha1 of the bytes, every file) and the `imports` of
+Python files, and per symbol a `hash` of its code without its name and line numbers: a function that only moved
+keeps its hash, and a renamed one too (so a rename can be told from a delete + add). A class's hash leaves out its
+methods, which have their own. PARSER_VERSION says which of these a stored snapshot has.
 """
 
 import ast
+import hashlib
 import io
 import re
 import tarfile
@@ -17,6 +23,9 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from app.trace.ids import find_req_numbers
+
+# 1: Step 10 (symbols, mentions). 2: Step 11 (content_hash, imports, symbol hashes)
+PARSER_VERSION = 2
 
 # Folders that hold installed or generated code, not the project's own
 SKIP_DIRS = {
@@ -47,6 +56,9 @@ class ParsedFile:
     mentions: list[dict] = field(default_factory=list)
     docstring: str | None = None
     parse_error: str | None = None
+    content_hash: str | None = None
+    # [{module, names, level}] of every import statement (also ones inside functions)
+    imports: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -86,6 +98,43 @@ def first_line(text: str | None) -> str | None:
     return None
 
 
+def content_hash(data: bytes) -> str:
+    return hashlib.sha1(data).hexdigest()
+
+
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def symbol_hash(node: ast.AST) -> str:
+    """Hash of a function's or class's code without its name and line numbers (ast.dump leaves positions out).
+
+    A class leaves out its methods: they are symbols of their own, so changing one method does not change the class.
+    """
+    if isinstance(node, ast.ClassDef):
+        parts = [node.bases, node.keywords, node.decorator_list, [n for n in node.body if not isinstance(n, _FUNCTIONS)]]
+    else:
+        parts = [node.args, node.returns, node.decorator_list, node.body]
+    text = "|".join(ast.dump(p) if isinstance(p, ast.AST) else repr([ast.dump(x) for x in p or []]) for p in parts)
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def _imports(tree: ast.Module) -> list[dict]:
+    """Every import: `import a.b` -> {module a.b, names [], level 0}; `from ..x import y` -> {x, [y], 2}."""
+    found: list[dict] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            items = [{"module": alias.name, "names": [], "level": 0} for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = sorted({alias.name for alias in node.names if alias.name != "*"})
+            items = [{"module": node.module or "", "names": names, "level": node.level or 0}]
+        else:
+            continue
+        for item in items:
+            if item not in found:
+                found.append(item)
+    return found
+
+
 def _symbols(tree: ast.Module, test_file: bool) -> list[dict]:
     """Top-level functions and classes, and the methods of top-level classes (nested functions are skipped)."""
     symbols: list[dict] = []
@@ -99,10 +148,11 @@ def _symbols(tree: ast.Module, test_file: bool) -> list[dict]:
                 "line_start": node.lineno,
                 "line_end": getattr(node, "end_lineno", node.lineno) or node.lineno,
                 "docstring": ast.get_docstring(node),
+                "hash": symbol_hash(node),
             }
         )
 
-    functions = (ast.FunctionDef, ast.AsyncFunctionDef)
+    functions = _FUNCTIONS
     for node in tree.body:
         if isinstance(node, functions):
             add(node, "test" if test_file and node.name.startswith("test") else "function", node.name)
@@ -139,9 +189,10 @@ def enclosing_symbol(symbols: list[dict], line: int) -> dict | None:
     return min(containing, key=lambda s: s["line_end"] - s["line_start"], default=None)
 
 
-def parse_python(path: str, source: str) -> ParsedFile:
+def parse_python(path: str, source: str, digest: str | None = None) -> ParsedFile:
+    """`digest` is the hash of the file's bytes; without it the hash of the text is used."""
     kind = file_kind(path)
-    parsed = ParsedFile(path=path, kind=kind)
+    parsed = ParsedFile(path=path, kind=kind, content_hash=digest or content_hash(source.encode("utf-8")))
     try:
         tree = ast.parse(source)
     except (SyntaxError, ValueError) as exc:
@@ -159,6 +210,7 @@ def parse_python(path: str, source: str) -> ParsedFile:
 
     if tree is not None:
         parsed.symbols = _symbols(tree, kind == "test")
+        parsed.imports = _imports(tree)
         module_doc = ast.get_docstring(tree)
         parsed.docstring = first_line(module_doc)
         mention(module_doc, 1, "docstring", None)
@@ -193,15 +245,20 @@ def parse_tarball(data: bytes) -> ParsedRepo:
                 repo.truncated = True
                 break
             path = "/".join(parts)
+            handle = archive.extractfile(member)
+            data = handle.read() if handle else b""
+            digest = content_hash(data)
             if not path.endswith(".py"):
-                repo.files.append(ParsedFile(path=path, kind="other"))
+                repo.files.append(ParsedFile(path=path, kind="other", content_hash=digest))
                 continue
             if member.size > MAX_PY_BYTES:
                 repo.truncated = True
-                repo.files.append(ParsedFile(path=path, kind=file_kind(path), parse_error="File too large to read"))
+                repo.files.append(
+                    ParsedFile(
+                        path=path, kind=file_kind(path), parse_error="File too large to read", content_hash=digest
+                    )
+                )
                 continue
-            handle = archive.extractfile(member)
-            source = handle.read().decode("utf-8", errors="replace") if handle else ""
-            repo.files.append(parse_python(path, source))
+            repo.files.append(parse_python(path, data.decode("utf-8", errors="replace"), digest))
     repo.files.sort(key=lambda f: f.path)
     return repo

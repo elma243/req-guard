@@ -1,10 +1,11 @@
 "use client";
 
 // "Trace links" section of the requirement panel (Step 10): coverage and the requirement's links to code and tests,
-// with Confirm / Reject. Only approved requirements get links.
+// with Confirm / Reject. Only approved requirements get links. Step 11: a drift marker links to its finding.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import DriftIndicator from "@/components/analysis/DriftIndicator";
 import LinkChip, { CoverageBadge } from "@/components/trace/LinkChip";
 import { errorText } from "@/components/ui";
 import { confirmLink, getRequirementTrace, rejectLink, type RequirementDetail, type TraceLink, type TraceRow } from "@/lib/api";
@@ -50,6 +51,7 @@ export default function TraceLinksSummary({ projectId, detail: r }: { projectId:
     <div className="space-y-2">
       <p className="flex flex-wrap items-center gap-2 text-sm">
         <CoverageBadge coverage={row.coverage} />
+        <DriftIndicator drift={row.drift} />
         <span className="text-xs text-ink-2">{row.coverage_reason}</span>
       </p>
       {links.length === 0 ? (

@@ -71,6 +71,10 @@ class AnalysisResult(BaseModel):
     rate_limit_remaining: int | None
     github_requests: int
     notices: list[str]
+    # Step 11: the change detection run made after the analysis
+    drift_run_id: int | None = None
+    drift_open: int = 0
+    drift_high: int = 0
 
 
 class RecoverResult(BaseModel):
@@ -163,6 +167,16 @@ class TraceRequirement(BaseModel):
     module_name: str | None
 
 
+class DriftBadge(BaseModel):
+    """Step 11: the requirement's findings in the current change detection run that are not dismissed."""
+
+    count: int
+    open: int
+    severity: Literal["low", "medium", "high"]
+    # The most severe one, for the link to the Analysis page
+    finding_id: int
+
+
 class TraceRow(BaseModel):
     requirement: TraceRequirement
     coverage: Coverage
@@ -171,6 +185,7 @@ class TraceRow(BaseModel):
     pending: int
     implements: list[TraceLinkOut]
     verifies: list[TraceLinkOut]
+    drift: DriftBadge | None = None
 
 
 class TraceSummary(BaseModel):

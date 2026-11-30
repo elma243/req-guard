@@ -2,7 +2,8 @@
 
 One repository per project. An analysis (app/code/analyze.py) stores:
 - `RepoSnapshot` + `RepoFile`: the file tree at one head commit, with the Python files parsed (functions, tests,
-  REQ mentions). A snapshot is made once per head SHA, so analysing an unchanged repo downloads nothing again.
+  REQ mentions; since Step 11 also content hashes and imports). A snapshot is made once per head SHA, so analysing
+  an unchanged repo downloads nothing again. Two snapshots are what Step 11 compares (app/code/diff.py).
 - `RepoCommit` and `RepoPull`: commits and pull requests, cached by SHA / number; only new ones are fetched.
 - `TraceTargetEmbedding`: embeddings of target texts (file, test, commit, PR), cached by a hash of the text.
 
@@ -50,6 +51,8 @@ class Repository(Base):
     pulls_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Branches at the last analysis: [{"name", "sha"}] (branch names can carry a requirement ID)
     branches: Mapped[list[dict]] = mapped_column(JsonType, default=list, server_default="[]")
+    # Step 11 risk rule settings of the project (app/rules/risk.py RuleSettings); None = the defaults
+    rule_settings: Mapped[dict | None] = mapped_column(JsonType)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -82,6 +85,8 @@ class RepoSnapshot(Base):
     test_functions: Mapped[int] = mapped_column(Integer, default=0)
     # Some files were skipped (too large, vendored folders)
     truncated: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # app/code/parser.py PARSER_VERSION the files were read with; below 2 there are no hashes or imports (Step 11)
+    parser_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     repository: Mapped[Repository] = relationship(back_populates="snapshots")
@@ -107,6 +112,9 @@ class RepoFile(Base):
     # First line of the module docstring (used for link suggestions)
     docstring: Mapped[str | None] = mapped_column(Text)
     parse_error: Mapped[str | None] = mapped_column(Text)
+    # Step 11: sha1 of the file's bytes (every file) and the imports of a Python file [{module, names, level}]
+    content_hash: Mapped[str | None] = mapped_column(String(40))
+    imports: Mapped[list[dict]] = mapped_column(JsonType, default=list, server_default="[]")
 
     snapshot: Mapped[RepoSnapshot] = relationship(back_populates="files")
 

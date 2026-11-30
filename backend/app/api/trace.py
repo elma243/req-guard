@@ -18,6 +18,7 @@ from app.models import Project, Repository, Requirement, TestCase, TraceLink
 from app.models.trace import TARGET_LINK_TYPE
 from app.reports.test_case_export import export_filename
 from app.reports.trace_export import build_csv
+from app.rules.detect import drift_badges
 from app.schemas.trace import (
     Coverage,
     LinkCreate,
@@ -118,7 +119,7 @@ def requirement_trace(requirement_id: int, project: OwnedProject, db: DbSession)
             .where(TraceLink.repository_id == repo.id, TraceLink.requirement_id == requirement.id)
             .options(selectinload(TraceLink.decided_by))
         ).all()
-    return trace_row(requirement, list(links), repo, present_keys(db, repo))
+    return trace_row(requirement, list(links), repo, present_keys(db, repo), drift_badges(db, repo).get(requirement.id))
 
 
 def _decide(db: Session, project: Project, link_id: int, user, new_status: str) -> TraceLinkOut:

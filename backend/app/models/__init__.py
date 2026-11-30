@@ -1,5 +1,6 @@
 """SQLAlchemy models. Import every model module here so Alembic can find it."""
 
+from app.models.analysis import AnalysisFinding, AnalysisRun
 from app.models.auth_token import EmailOtp, PasswordResetToken
 from app.models.clarification import (
     ClarificationAnswer,
@@ -33,6 +34,8 @@ from app.models.voice_audio import VoiceAudio
 __all__ = [
     "AcceptanceCriterion",
     "AcceptanceCriterionVersion",
+    "AnalysisFinding",
+    "AnalysisRun",
     "ClarificationAnswer",
     "ClarificationLink",
     "ClarificationProposal",

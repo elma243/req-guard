@@ -1190,6 +1190,10 @@ export type AnalysisResult = {
   rate_limit_remaining: number | null;
   github_requests: number;
   notices: string[];
+  // Step 11: the change detection run made after the analysis
+  drift_run_id?: number | null;
+  drift_open?: number;
+  drift_high?: number;
 };
 
 export type Repo = {
@@ -1282,6 +1286,8 @@ export type TraceRow = {
   pending: number;
   implements: TraceLink[];
   verifies: TraceLink[];
+  // Step 11: findings of the current change detection run that are not dismissed
+  drift: DriftBadge | null;
 };
 
 export type TraceMatrix = {
@@ -1371,6 +1377,203 @@ export function getRequirementTrace(projectId: number | string, requirementId: n
 
 export function traceExportUrl(projectId: number | string) {
   return `/api/backend/projects/${projectId}/trace/export.csv`;
+}
+
+// ---------- Change impact, drift and risk findings (Step 11) ----------
+// (AnalysisResult above is the repository analysis; these are the comparison of two analysed commits.)
+
+export type DriftBadge = { count: number; open: number; severity: FindingSeverity; finding_id: number };
+
+export const DRIFT_CATEGORIES = [
+  "requirement_drift",
+  "code_drift",
+  "test_gap",
+  "broken_link",
+  "dependency_change",
+  "wide_impact",
+  "critical_change",
+  "traceability_gap",
+] as const;
+export type DriftCategory = (typeof DRIFT_CATEGORIES)[number];
+export const DRIFT_CATEGORY_LABELS: Record<DriftCategory, string> = {
+  requirement_drift: "Requirement drift",
+  code_drift: "Code drift",
+  test_gap: "Test gap",
+  broken_link: "Broken link",
+  dependency_change: "Dependency change",
+  wide_impact: "Wide impact",
+  critical_change: "Critical change",
+  traceability_gap: "Traceability gap",
+};
+
+export const DRIFT_STATUSES = ["open", "acknowledged", "dismissed"] as const;
+export type DriftStatus = (typeof DRIFT_STATUSES)[number];
+export const DRIFT_STATUS_LABELS: Record<DriftStatus, string> = {
+  open: "Open",
+  acknowledged: "Acknowledged",
+  dismissed: "Dismissed",
+};
+
+export type ChangedFile = {
+  path: string;
+  change: string; // added | modified | deleted | renamed | unchanged | missing | source
+  kind?: string | null;
+  old_path?: string | null;
+  content_changed?: boolean | null;
+};
+
+export type ChangedFunction = {
+  path: string;
+  qualname: string;
+  kind: string; // function | class | test
+  change: string;
+  old_qualname?: string | null;
+  old_path?: string | null;
+  line?: number | null;
+};
+
+export type AffectedComponent = { path: string; module: string; kind: string; depth: number; via: string; source: string };
+
+export type DriftEvidence = {
+  requirement: { id: number; code: string; version: number; statement: string } | null;
+  base_sha: string | null;
+  head_sha: string | null;
+  files: ChangedFile[];
+  functions: ChangedFunction[];
+  commits: string[];
+  links: { id: number; target_type: string; key: string }[];
+  tests: { key: string; changed: boolean }[];
+  affected: AffectedComponent[];
+  affected_count: number | null;
+  renamed_to: string | null;
+  requirement_changed_at: string | null;
+  code_last_changed_at: string | null;
+};
+
+export type DriftFinding = {
+  id: number;
+  run_id: number;
+  category: DriftCategory;
+  rule: string;
+  severity: FindingSeverity;
+  risk_rules: string[];
+  title: string;
+  message: string;
+  recommended_check: string;
+  requirement_id: number | null;
+  evidence: DriftEvidence;
+  origin: string;
+  status: DriftStatus;
+  note: string | null;
+  evidence_changed: boolean;
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ChangeImpact = {
+  depth: number;
+  files: ChangedFile[];
+  functions: ChangedFunction[];
+  affected: AffectedComponent[];
+  requirements: { id: number; code: string; direct: boolean; paths: string[] }[];
+  dependency_files: string[];
+  counts: Record<string, number>;
+};
+
+export type AnalysisRun = {
+  id: number;
+  base_sha: string | null;
+  head_sha: string;
+  base_title: string | null;
+  head_title: string | null;
+  trigger: "analyze" | "manual";
+  created_at: string;
+  updated_at: string;
+  repo_url: string;
+  impact: ChangeImpact;
+  summary: {
+    total?: number;
+    by_severity?: Record<FindingSeverity, number>;
+    by_status?: Record<DriftStatus, number>;
+    by_category?: Partial<Record<DriftCategory, number>>;
+  };
+  notices: string[];
+  findings: DriftFinding[];
+};
+
+export type AnalysedCommit = {
+  sha: string;
+  title: string | null;
+  committed_at: string | null;
+  analyzed_at: string;
+  current_parser: boolean;
+  is_head: boolean;
+};
+
+export type RuleId =
+  | "requirement_drift"
+  | "code_drift"
+  | "test_gap"
+  | "broken_link"
+  | "untested_change"
+  | "critical_path"
+  | "wide_impact"
+  | "approved_requirement"
+  | "dependency_change"
+  | "unlinked_change";
+
+export type RuleInfo = {
+  id: RuleId;
+  kind: "drift" | "severity" | "finding" | "both";
+  label: string;
+  description: string;
+  severity: FindingSeverity | null;
+};
+
+export type RuleSettings = {
+  disabled: RuleId[];
+  impact_depth: number;
+  wide_impact_threshold: number;
+  critical_paths: string[];
+};
+
+export type AnalysisOverview = {
+  repo: Repo | null;
+  snapshots: AnalysedCommit[];
+  run: AnalysisRun | null;
+  settings: RuleSettings & { rules: RuleInfo[] };
+};
+
+export function getAnalysis(projectId: number | string) {
+  return apiFetch<AnalysisOverview>(`/projects/${projectId}/analysis`);
+}
+
+export function runAnalysis(projectId: number | string, baseSha?: string | null, headSha?: string | null) {
+  return apiFetch<AnalysisRun>(`/projects/${projectId}/analysis/run`, {
+    method: "POST",
+    body: json({ base_sha: baseSha || null, head_sha: headSha || null }),
+  });
+}
+
+export function decideFinding(
+  projectId: number | string,
+  findingId: number,
+  action: "acknowledge" | "dismiss" | "reopen",
+  note?: string | null,
+) {
+  return apiFetch<DriftFinding>(`/projects/${projectId}/analysis/findings/${findingId}/${action}`, {
+    method: "POST",
+    body: json({ note: note ?? null }),
+  });
+}
+
+export function saveAnalysisSettings(projectId: number | string, settings: RuleSettings) {
+  return apiFetch<RuleSettings & { rules: RuleInfo[] }>(`/projects/${projectId}/analysis/settings`, {
+    method: "PUT",
+    body: json(settings),
+  });
 }
 
 // ---------- The client's clarification page (no login) ----------

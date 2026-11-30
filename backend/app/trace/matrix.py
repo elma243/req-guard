@@ -9,8 +9,10 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
 from app.models import Repository, Requirement, TraceLink
+from app.rules.detect import drift_badges
 from app.schemas.trace import (
     CriterionCoverage,
+    DriftBadge,
     RepoOut,
     TraceLinkOut,
     TraceMatrix,
@@ -79,7 +81,14 @@ def _sort_key(link: TraceLink) -> tuple:
     return (_STATUS_ORDER.get(link.status, 3), link.origin != "explicit", -(link.confidence or 0), link.target_label)
 
 
-def trace_row(r: Requirement, links: list[TraceLink], repo: Repository | None, present: set[tuple[str, str]]) -> TraceRow:
+def trace_row(
+    r: Requirement,
+    links: list[TraceLink],
+    repo: Repository | None,
+    present: set[tuple[str, str]],
+    drift: dict | None = None,
+) -> TraceRow:
+    """`drift`: the requirement's badge from app/rules/detect.py drift_badges() (Step 11)."""
     shown = sorted((link for link in links if link.status != "dismissed"), key=_sort_key)
     result = coverage(shown, criteria_refs(r), case_refs(r))
     outs = [link_out(link, repo, present, result.matches.get(link.id, [])) for link in shown] if repo else []
@@ -94,6 +103,7 @@ def trace_row(r: Requirement, links: list[TraceLink], repo: Repository | None, p
         pending=sum(1 for link in shown if link.pending),
         implements=[o for o in outs if o.link_type == "implements"],
         verifies=[o for o in outs if o.link_type == "verifies"],
+        drift=DriftBadge(**drift) if drift else None,
     )
 
 
@@ -126,7 +136,8 @@ def build_matrix(
     """Rows for the approved `requirements`; the summary counts all of them, the filters only limit the rows."""
     grouped = links_by_requirement(db, repo)
     present = present_keys(db, repo)
-    rows = [trace_row(r, grouped.get(r.id, []), repo, present) for r in requirements]
+    badges = drift_badges(db, repo)
+    rows = [trace_row(r, grouped.get(r.id, []), repo, present, badges.get(r.id)) for r in requirements]
     counts = {level: 0 for level in LEVELS}
     for row in rows:
         counts[row.coverage] += 1

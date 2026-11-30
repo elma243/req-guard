@@ -15,16 +15,17 @@ requirements).
 import tarfile
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.ai.llm import LLMClient
 from app.code.github import GitHubClient
-from app.code.parser import parse_tarball
+from app.code.parser import PARSER_VERSION, ParsedRepo, parse_tarball
 from app.connectors.http import ConnectorError
 from app.core.config import settings
 from app.models import (
     AcceptanceCriterion,
+    AnalysisRun,
     RepoCommit,
     RepoFile,
     RepoPull,
@@ -34,6 +35,7 @@ from app.models import (
     TestCase,
     TraceLink,
 )
+from app.rules.detect import default_base, is_outdated, run_detection, snapshot_by_sha
 from app.schemas.trace import AnalysisResult, RecoverResult
 from app.trace.explicit import add_explicit_links, find_explicit
 from app.trace.suggest import suggest_links
@@ -160,27 +162,20 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
-def _store_snapshot(db: Session, repo: Repository, gh: GitHubClient, head: str) -> RepoSnapshot:
-    snapshot = db.scalar(
-        select(RepoSnapshot).where(RepoSnapshot.repository_id == repo.id, RepoSnapshot.commit_sha == head)
-    )
-    if snapshot is not None:
-        return snapshot
-    data = gh.download_tarball(head, settings.github_max_repo_mb * 1024 * 1024)
+def _download(gh: GitHubClient, sha: str) -> ParsedRepo:
+    data = gh.download_tarball(sha, settings.github_max_repo_mb * 1024 * 1024)
     try:
-        parsed = parse_tarball(data)
+        return parse_tarball(data)
     except (tarfile.TarError, EOFError, OSError):
         raise ConnectorError("GitHub returned a repository archive that could not be read. Try again.") from None
-    snapshot = RepoSnapshot(
-        repository_id=repo.id,
-        commit_sha=head,
-        file_count=len(parsed.files),
-        python_files=parsed.python_files,
-        test_functions=parsed.test_functions,
-        truncated=parsed.truncated,
-    )
-    db.add(snapshot)
-    db.flush()
+
+
+def _fill_snapshot(db: Session, snapshot: RepoSnapshot, parsed: ParsedRepo) -> None:
+    snapshot.file_count = len(parsed.files)
+    snapshot.python_files = parsed.python_files
+    snapshot.test_functions = parsed.test_functions
+    snapshot.truncated = parsed.truncated
+    snapshot.parser_version = PARSER_VERSION
     db.add_all(
         RepoFile(
             snapshot_id=snapshot.id,
@@ -190,17 +185,82 @@ def _store_snapshot(db: Session, repo: Repository, gh: GitHubClient, head: str) 
             mentions=f.mentions,
             docstring=f.docstring,
             parse_error=f.parse_error,
+            content_hash=f.content_hash,
+            imports=f.imports,
         )
         for f in parsed.files
     )
     db.flush()
+
+
+def refresh_snapshot(db: Session, snapshot: RepoSnapshot, gh: GitHubClient) -> None:
+    """Read a snapshot made by an older parser again (Step 11 needs content hashes and imports). One download."""
+    parsed = _download(gh, snapshot.commit_sha)
+    db.execute(delete(RepoFile).where(RepoFile.snapshot_id == snapshot.id))
+    db.expire(snapshot, ["files"])
+    _fill_snapshot(db, snapshot, parsed)
+    db.expire(snapshot, ["files"])
+
+
+def _store_snapshot(db: Session, repo: Repository, gh: GitHubClient, head: str) -> RepoSnapshot:
+    snapshot = db.scalar(
+        select(RepoSnapshot).where(RepoSnapshot.repository_id == repo.id, RepoSnapshot.commit_sha == head)
+    )
+    if snapshot is not None:
+        if snapshot.parser_version < PARSER_VERSION:
+            refresh_snapshot(db, snapshot, gh)
+        return snapshot
+    parsed = _download(gh, head)
+    snapshot = RepoSnapshot(repository_id=repo.id, commit_sha=head)
+    db.add(snapshot)
+    db.flush()
+    _fill_snapshot(db, snapshot, parsed)
     return snapshot
 
 
+def prepare_snapshot(db: Session, snapshot: RepoSnapshot | None, gh: GitHubClient | None) -> RepoSnapshot | None:
+    """A snapshot ready for change detection: read again when an older parser made it (needs `gh` then)."""
+    if snapshot is not None and is_outdated(snapshot):
+        if gh is None:
+            raise ConnectorError("This commit was analysed before change detection existed; analyse it again.")
+        refresh_snapshot(db, snapshot, gh)
+        snapshot = snapshot_by_sha(db, snapshot.repository, snapshot.commit_sha)
+    return snapshot
+
+
+def detect_changes(
+    db: Session,
+    project_id: int,
+    repo: Repository,
+    head: RepoSnapshot,
+    previous_head: str | None,
+    gh: GitHubClient | None,
+    notices: list[str],
+    *,
+    base_sha: str | None = None,
+    trigger: str = "analyze",
+    user_id: int | None = None,
+) -> AnalysisRun:
+    """Step 11 after an analysis (or on demand): compare the default base (or `base_sha`) with `head`."""
+    head = snapshot_by_sha(db, repo, head.commit_sha)
+    base = snapshot_by_sha(db, repo, base_sha) if base_sha else default_base(db, repo, head, previous_head)
+    run_notices: list[str] = []
+    try:
+        base = prepare_snapshot(db, base, gh)
+    except ConnectorError as exc:
+        if base_sha:
+            raise
+        run_notices.append(f"The earlier commit could not be read again, so nothing was compared: {exc}")
+        base = None
+    notices += run_notices
+    return run_detection(db, project_id, repo, base, head, trigger, user_id, run_notices)
+
+
 def analyze(db: Session, project_id: int, repo: Repository, gh: GitHubClient, llm: LLMClient | None) -> AnalysisResult:
-    """Fetch what is new, store it, recover links and remember the result. Commits."""
+    """Fetch what is new, store it, recover links, run change detection (Step 11) and remember the result. Commits."""
     notices: list[str] = []
     head = gh.branch_head(repo.default_branch)
+    previous_head = repo.head_sha
     head_changed = head != repo.head_sha
     new_commits, files_pending = _store_commits(db, repo, gh, notices)
     pulls_updated = _store_pulls(db, repo, gh)
@@ -212,6 +272,15 @@ def analyze(db: Session, project_id: int, repo: Repository, gh: GitHubClient, ll
     if not head_changed and not new_commits and not pulls_updated:
         notices.insert(0, "Nothing new on GitHub since the last analysis.")
     recovered = recover_links(db, project_id, repo, llm)
+    db.flush()
+    run = detect_changes(db, project_id, repo, snapshot, previous_head, gh, notices)
+    by_severity = run.summary.get("by_severity", {})
+    open_findings = run.summary.get("by_status", {}).get("open", 0)
+    if open_findings:
+        notices.append(
+            f"Change detection: {open_findings} open finding(s), {by_severity.get('high', 0)} high. "
+            "See the Analysis page."
+        )
     result = AnalysisResult(
         head_sha=head,
         head_changed=head_changed,
@@ -228,6 +297,9 @@ def analyze(db: Session, project_id: int, repo: Repository, gh: GitHubClient, ll
         rate_limit_remaining=gh.remaining,
         github_requests=gh.requests,
         notices=notices + recovered.notices,
+        drift_run_id=run.id,
+        drift_open=open_findings,
+        drift_high=by_severity.get("high", 0),
     )
     repo.last_analyzed_at = datetime.now(UTC)
     repo.last_result = result.model_dump()

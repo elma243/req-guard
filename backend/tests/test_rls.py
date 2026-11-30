@@ -59,6 +59,13 @@ def test_step_10_tables_are_checked():
     assert created <= secured
 
 
+def test_step_11_tables_are_checked():
+    revision = next(r for r in _revisions_after_rls() if r.revision == "c3d4e5f6a7b8")
+    created, secured = _run_upgrade(revision)
+    assert created == {"analysis_runs", "analysis_findings"}
+    assert created <= secured
+
+
 def test_rls_is_skipped_on_sqlite():
     revision = next(r for r in _revisions_after_rls() if r.revision == "b2c3d4e5f6a7")
     op = mock.MagicMock()
